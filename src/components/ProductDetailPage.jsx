@@ -31,9 +31,22 @@ export default function ProductDetailPage() {
 
   const product = products.find((p) => p.id === selectedProductId) || products[0];
 
+  const sizeOptionsByCategory = {
+    Rings: ['Indian Size 12', 'Indian Size 14', 'Indian Size 16', 'Indian Size 18'],
+    Bangles: ['Size 2.4', 'Size 2.6', 'Size 2.8'],
+    Bracelets: ['6.5 Inch', '7.0 Inch (Standard)', '7.5 Inch'],
+    Earrings: ['Standard Push-Back'],
+    'Jewellery Sets': ['Standard Adjustable Set']
+  };
+  const sizeOptions = sizeOptionsByCategory[product.category] || [
+    'Petite (14-16 Inch)',
+    'Standard (16-18 Inch)',
+    'Princess (18-20 Inch)'
+  ];
+
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [selectedMetal, setSelectedMetal] = useState(product.metal || '18K Rose Gold');
-  const [selectedSize, setSelectedSize] = useState('Standard (16-18 Inch)');
+  const [selectedMetal, setSelectedMetal] = useState(product.metal || 'Gold-Tone Finish');
+  const [selectedSize, setSelectedSize] = useState(sizeOptions[0]);
   const [quantity, setQuantity] = useState(1);
   const [pincode, setPincode] = useState('');
   const [pincodeStatus, setPincodeStatus] = useState(null); // null | { available: boolean, message: string }
@@ -48,12 +61,12 @@ export default function ProductDetailPage() {
     if (/^\d{6}$/.test(cleanPin)) {
       setPincodeStatus({
         available: true,
-        message: `Delivery available to ${cleanPin} in 2-3 business days. Cash on Delivery (COD) & Free Express Shipping available!`
+        message: `We ship across India from Coimbatore (641654). Orders dispatch in 1–3 days; delivery fee to ${cleanPin} is calculated by location.`
       });
     } else {
       setPincodeStatus({
         available: false,
-        message: 'Please enter a valid 6-digit Indian PIN code (e.g. 600001, 110001, 400001).'
+        message: 'Please enter a valid 6-digit Indian PIN code (e.g. 641654, 600001, 560001).'
       });
     }
   };
@@ -71,7 +84,7 @@ export default function ProductDetailPage() {
     if (navigator.share) {
       navigator.share({
         title: product.name,
-        text: `Discover ${product.name} on AAZHI Haute Joaillerie`,
+        text: `Discover ${product.name} on Aazhi`,
         url: window.location.href
       }).catch(() => {});
     } else {
@@ -138,20 +151,22 @@ export default function ProductDetailPage() {
             <h1 className="pdp-title">{product.name}</h1>
             <p className="pdp-subtitle">{product.subtitle}</p>
 
-            <div className="pdp-ratings-row">
-              <div className="stars-cluster">
-                {[...Array(5)].map((_, i) => (
-                  <Star
-                    key={i}
-                    size={15}
-                    fill={i < Math.floor(product.rating) ? '#C99A55' : 'none'}
-                    stroke="#C99A55"
-                  />
-                ))}
+            {product.rating > 0 && product.reviewCount > 0 && (
+              <div className="pdp-ratings-row">
+                <div className="stars-cluster">
+                  {[...Array(5)].map((_, i) => (
+                    <Star
+                      key={i}
+                      size={15}
+                      fill={i < Math.floor(product.rating) ? '#C99A55' : 'none'}
+                      stroke="#C99A55"
+                    />
+                  ))}
+                </div>
+                <span className="rating-score">{product.rating}</span>
+                <span className="reviews-link">({product.reviewCount} Verified Reviews)</span>
               </div>
-              <span className="rating-score">{product.rating}</span>
-              <span className="reviews-link">({product.reviewCount} Verified Connoisseur Reviews)</span>
-            </div>
+            )}
           </div>
 
           {/* Pricing Row */}
@@ -171,17 +186,17 @@ export default function ProductDetailPage() {
           {/* Metal Finish Selector */}
           <div className="pdp-option-section">
             <div className="option-title-row">
-              <span className="option-label">Metal Purity &amp; Finish:</span>
+              <span className="option-label">Finish:</span>
               <span className="option-value-selected">{selectedMetal}</span>
             </div>
             <div className="metal-swatches-row">
-              {['18K Rose Gold', '18K Champagne Gold', '925 Sterling Silver'].map((metal) => (
+              {['Gold-Tone Finish', 'Rose Gold-Tone', 'Silver-Tone'].map((metal) => (
                 <button
                   key={metal}
                   className={`metal-swatch-btn ${selectedMetal === metal ? 'active-swatch' : ''}`}
                   onClick={() => setSelectedMetal(metal)}
                 >
-                  <span className={`swatch-circle ${metal.toLowerCase().replace(/[\s\dK]/g, '')}`} />
+                  <span className={`swatch-circle ${metal.toLowerCase().replace(/[\s-]/g, '')}`} />
                   <span>{metal}</span>
                 </button>
               ))}
@@ -195,7 +210,7 @@ export default function ProductDetailPage() {
               <span className="option-value-selected">{selectedSize}</span>
             </div>
             <div className="size-buttons-row">
-              {['Standard (16-18 Inch)', 'Petite (14-16 Inch)', 'Princess (18-20 Inch)'].map((size) => (
+              {sizeOptions.map((size) => (
                 <button
                   key={size}
                   className={`size-pill-btn ${selectedSize === size ? 'active-size' : ''}`}
@@ -233,7 +248,7 @@ export default function ProductDetailPage() {
               aria-label="Wishlist"
               title="Save to Wishlist"
             >
-              <Heart size={20} fill={isFavorited ? '#4A080F' : 'none'} stroke={isFavorited ? '#4A080F' : '#292323'} />
+              <Heart size={20} fill={isFavorited ? '#052E23' : 'none'} stroke={isFavorited ? '#052E23' : '#14211D'} />
             </button>
 
             <button className="btn-pdp-share" onClick={handleShare} aria-label="Share Design" title="Share">
@@ -272,22 +287,22 @@ export default function ProductDetailPage() {
             <div className="guarantee-cell">
               <ShieldCheck size={20} />
               <div>
-                <strong>18K Anti-Tarnish Gold</strong>
-                <span>1-Year Colour Warranty</span>
+                <strong>Shipping Across India</strong>
+                <span>Dispatched in 1–3 days</span>
               </div>
             </div>
             <div className="guarantee-cell">
               <Droplets size={20} />
               <div>
-                <strong>100% Water &amp; Sweat Proof</strong>
-                <span>Wear in shower &amp; swim</span>
+                <strong>UPI &amp; Card Checkout</strong>
+                <span>Calculated by location</span>
               </div>
             </div>
             <div className="guarantee-cell">
               <RotateCcw size={20} />
               <div>
-                <strong>15-Day Easy Exchange</strong>
-                <span>Hassle-free doorstep pickup</span>
+                <strong>No Return / Exchange</strong>
+                <span>Opening video mandatory for claims</span>
               </div>
             </div>
           </div>
@@ -326,10 +341,10 @@ export default function ProductDetailPage() {
                 <div className="tab-pane-content">
                   <p>{product.description}</p>
                   <ul className="details-checklist">
-                    <li><Check size={14} /> BIS 750 Hallmarked Authentic 18K Precious Gold finish</li>
-                    <li><Check size={14} /> Sealed with Anti-Tarnish Electrophoretic Nanocoating</li>
-                    <li><Check size={14} /> Certified Nickel-Free, Lead-Free &amp; Hypoallergenic</li>
-                    <li><Check size={14} /> Delivered in Maison Aazhi Burgundy Keepsake Velvet Casket</li>
+                    <li><Check size={14} /> Anti-tarnish finish with simple decorative stones/beads</li>
+                    <li><Check size={14} /> Lightweight, affordable everyday &amp; gifting design</li>
+                    <li><Check size={14} /> Custom orders available for particular products</li>
+                    <li><Check size={14} /> Checked carefully before dispatch from Coimbatore</li>
                   </ul>
                 </div>
               )}
@@ -341,11 +356,11 @@ export default function ProductDetailPage() {
                     <span className="spec-val">{product.purity}</span>
                   </div>
                   <div className="spec-row">
-                    <span className="spec-label">Precious Metal</span>
+                    <span className="spec-label">Finish / Material</span>
                     <span className="spec-val">{product.metal}</span>
                   </div>
                   <div className="spec-row">
-                    <span className="spec-label">Primary Gemstone</span>
+                    <span className="spec-label">Decorative Stones / Beads</span>
                     <span className="spec-val">{product.stone}</span>
                   </div>
                   <div className="spec-row">
@@ -377,9 +392,9 @@ export default function ProductDetailPage() {
               {activeTab === 'shipping' && (
                 <div className="tab-pane-content">
                   <ul className="details-checklist">
-                    <li><Check size={14} /> Complimentary insured express shipping on all orders across India.</li>
-                    <li><Check size={14} /> Dispatched within 24 hours via BlueDart Air / Delhivery Express.</li>
-                    <li><Check size={14} /> 15-Day hassle-free return or exchange with complimentary reverse pickup.</li>
+                    <li><Check size={14} /> Shipping across India from Coimbatore (PIN 641654).</li>
+                    <li><Check size={14} /> Handling time: 1–3 days; delivery charge calculated by location.</li>
+                    <li><Check size={14} /> No return or exchange. An opening video is mandatory for any claims.</li>
                   </ul>
                 </div>
               )}
@@ -396,7 +411,7 @@ export default function ProductDetailPage() {
               <span className="section-eyebrow-tag">CURATED COMPLEMENTS</span>
               <h2 className="section-heading-primary">Complete The Look</h2>
               <p className="section-heading-sub">
-                Harmonious designs crafted in identical 18K rose gold and champagne gold finishes.
+                Complementary anti-tarnish pieces and accessories from Aazhi.
               </p>
             </div>
 
@@ -408,6 +423,19 @@ export default function ProductDetailPage() {
           </div>
         </section>
       )}
+      {/* Sticky Mobile Purchase Bar (visible <= 768px) */}
+      <div className="mobile-sticky-pdp-bar">
+        <div className="msp-price">
+          <span>Price</span>
+          <strong>₹{product.price.toLocaleString('en-IN')}</strong>
+        </div>
+        <button type="button" className="msp-add" onClick={handleAddToCart}>
+          <ShoppingBag size={16} /> Add to Cart
+        </button>
+        <button type="button" className="msp-buy" onClick={handleBuyNow}>
+          Buy Now
+        </button>
+      </div>
     </div>
   );
 }

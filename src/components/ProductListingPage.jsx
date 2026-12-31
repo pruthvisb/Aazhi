@@ -26,8 +26,9 @@ export default function ProductListingPage() {
       if (catalogFilters.collection !== 'All') {
         if (catalogFilters.collection === 'New Arrivals' && p.collection !== 'New Arrivals' && p.badge !== 'New') return false;
         if (catalogFilters.collection === 'Best Sellers' && p.badge !== 'Bestseller' && p.badge !== 'Signature') return false;
-        if (catalogFilters.collection === 'Trending Now' && p.badge !== 'Trending' && p.badge !== 'Popular') return false;
-        if (catalogFilters.collection !== 'New Arrivals' && catalogFilters.collection !== 'Best Sellers' && catalogFilters.collection !== 'Trending Now' && p.collection !== catalogFilters.collection) {
+        if (catalogFilters.collection === 'Trending Now' && p.badge !== 'Trending' && p.badge !== 'Popular' && p.badge !== 'New') return false;
+        if (catalogFilters.collection === 'Everyday Jewellery' && p.collection !== 'Everyday Elegance' && !/everyday|office|evening/i.test(p.occasion || '')) return false;
+        if (catalogFilters.collection !== 'New Arrivals' && catalogFilters.collection !== 'Best Sellers' && catalogFilters.collection !== 'Trending Now' && catalogFilters.collection !== 'Everyday Jewellery' && p.collection !== catalogFilters.collection) {
           return false;
         }
       }
@@ -103,7 +104,7 @@ export default function ProductListingPage() {
           </button>
           <span>/</span>
           <span className="current-crumb">
-            {catalogFilters.category !== 'All' ? catalogFilters.category : catalogFilters.collection !== 'All' ? catalogFilters.collection : 'All Fine Jewellery'}
+            {catalogFilters.category !== 'All' ? catalogFilters.category : catalogFilters.collection !== 'All' ? catalogFilters.collection : 'All Jewellery'}
           </span>
         </div>
       </div>
@@ -111,13 +112,12 @@ export default function ProductListingPage() {
       {/* Collection Header Banner */}
       <section className="catalog-header-banner">
         <div className="container-lux">
-          <span className="catalog-eyebrow">HAUTE JOAILLERIE DISCOVERY</span>
+          <span className="catalog-eyebrow">AAZHI COLLECTION</span>
           <h1 className="catalog-main-title">
-            {catalogFilters.category !== 'All' ? catalogFilters.category : catalogFilters.collection !== 'All' ? catalogFilters.collection : 'The Complete Atelier'}
+            {catalogFilters.category !== 'All' ? catalogFilters.category : catalogFilters.collection !== 'All' ? catalogFilters.collection : 'All Collections'}
           </h1>
           <p className="catalog-header-desc">
-            Handcrafted with 18K anti-tarnish gold plating, natural tourmalines, and certified moissanites. 
-            Immerse yourself in pieces designed to accompany you through every tide of life.
+            Affordable anti-tarnish jewellery and artificial flower accessories accented with simple decorative stones and beads.
           </p>
         </div>
       </section>
@@ -159,7 +159,7 @@ export default function ProductListingPage() {
           <div className="filter-group-card">
             <h4>Metal &amp; Purity</h4>
             <div className="filter-options-list">
-              {['All', 'Rose Gold', 'Champagne Gold', 'Sterling Silver'].map((metal) => (
+              {['All', 'Gold-Tone', 'Rose Gold-Tone', 'Silver-Tone'].map((metal) => (
                 <label key={metal} className="filter-radio-label">
                   <input
                     type="radio"

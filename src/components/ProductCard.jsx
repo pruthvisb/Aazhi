@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Heart, ShoppingBag, Eye, Star } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { TiltCard3D } from './ScrollScene3D';
 
 export default function ProductCard({ product }) {
   const { navigate, addToCart, toggleWishlist, isInWishlist, setQuickViewProduct } = useStore();
@@ -28,12 +29,13 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <article
-      className="luxury-product-card"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onClick={handleCardClick}
-    >
+    <TiltCard3D maxTilt={8} className="product-tilt-wrap">
+      <article
+        className="luxury-product-card"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onClick={handleCardClick}
+      >
       {/* Product Image Stage */}
       <div className="product-media-stage">
         {/* Badges Stack */}
@@ -53,7 +55,7 @@ export default function ProductCard({ product }) {
           aria-label={isFavorited ? 'Remove from Wishlist' : 'Save to Wishlist'}
           title="Wishlist"
         >
-          <Heart size={16} fill={isFavorited ? '#4A080F' : 'none'} stroke={isFavorited ? '#4A080F' : '#292323'} />
+          <Heart size={16} fill={isFavorited ? '#052E23' : 'none'} stroke={isFavorited ? '#052E23' : '#14211D'} />
         </button>
 
         {/* Primary and Hover Image Flip */}
@@ -77,11 +79,15 @@ export default function ProductCard({ product }) {
       <div className="product-card-info">
         <div className="card-metal-rating-row">
           <span className="card-metal-purity">{product.metal}</span>
-          <div className="card-rating-stars">
-            <Star size={12} fill="#C99A55" stroke="#C99A55" />
-            <span>{product.rating}</span>
-            <span className="review-num">({product.reviewCount})</span>
-          </div>
+          {product.rating > 0 && product.reviewCount > 0 ? (
+            <div className="card-rating-stars">
+              <Star size={12} fill="#C99A55" stroke="#C99A55" />
+              <span>{product.rating}</span>
+              <span className="review-num">({product.reviewCount})</span>
+            </div>
+          ) : (
+            <span className="review-num">{product.inStock ? 'In Stock' : 'Out of Stock'}</span>
+          )}
         </div>
 
         <h3 className="card-product-title">{product.name}</h3>
@@ -105,6 +111,7 @@ export default function ProductCard({ product }) {
           </button>
         </div>
       </div>
-    </article>
+      </article>
+    </TiltCard3D>
   );
 }

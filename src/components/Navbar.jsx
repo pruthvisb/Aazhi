@@ -23,11 +23,10 @@ export default function Navbar({ onReplayIntro }) {
     cartCount,
     wishlist,
     user,
+    isAdmin,
     setIsCartOpen,
     setIsSearchOpen,
     setIsAuthModalOpen,
-    isAdminMode,
-    setIsAdminMode,
     announcements,
     catalogFilters,
     setCatalogFilters
@@ -72,36 +71,15 @@ export default function Navbar({ onReplayIntro }) {
     <>
       {/* A. PROMOTIONAL ANNOUNCEMENT BAR */}
       <div className="announcement-bar-strip">
-        <div className="announcement-container">
+        <div className="announcement-container" style={{ justifyContent: 'center' }}>
           <div className="announcement-content">
             <span className="announcement-sparkle">&#10022;</span>
             <span
               className="announcement-text"
               dangerouslySetInnerHTML={{
-                __html: announcements[announcementIdx] || 'Complimentary Shipping Across India on Orders Above ₹999'
+                __html: announcements[announcementIdx] || 'Shipping Across India • Dispatched in 1–3 Days'
               }}
             />
-          </div>
-
-          <div className="announcement-utilities">
-            <button
-              className="announcement-btn"
-              onClick={() => onReplayIntro(false)}
-              title="Experience brand intro animation"
-            >
-              <Play size={11} /> Replay Intro
-            </button>
-            <span className="sep-divider">|</span>
-            <button
-              className={`announcement-btn ${isAdminMode ? 'admin-active-pill' : ''}`}
-              onClick={() => {
-                setIsAdminMode(!isAdminMode);
-                if (!isAdminMode) navigate('admin');
-              }}
-              title="Toggle Administration Dashboard"
-            >
-              <SlidersHorizontal size={11} /> {isAdminMode ? 'Exit Admin' : 'Admin Panel'}
-            </button>
           </div>
         </div>
       </div>
@@ -118,7 +96,20 @@ export default function Navbar({ onReplayIntro }) {
             <Menu size={22} />
           </button>
 
-          {/* Desktop Left Nav Links with Mega Menus */}
+          {/* Brand Identity (Left-aligned) */}
+          <div className="brand-center-lockup brand-left-lockup" onClick={() => navigate('home')}>
+            <img
+              src="/assets/logo_emerald.jpg"
+              alt="AAZHI Emblem"
+              className="brand-logo-img navbar-emerald-badge"
+            />
+            <div className="brand-text-stack">
+              <span className="brand-main-name">AAZHI</span>
+              <span className="brand-tagline-motto">YOUR OCEAN, YOUR ELEGANCE</span>
+            </div>
+          </div>
+
+          {/* Desktop Center Nav Links with Mega Menus */}
           <nav className="desktop-nav-links" aria-label="Main Navigation">
             <button
               className={`nav-link-btn ${activeView === 'home' ? 'active-link' : ''}`}
@@ -151,28 +142,28 @@ export default function Navbar({ onReplayIntro }) {
                 <div className="mega-menu-dropdown">
                   <div className="mega-menu-grid">
                     <div className="mega-col">
-                      <h4>By Style</h4>
-                      <button onClick={() => handleCategoryClick('Necklaces')}>All Necklaces</button>
-                      <button onClick={() => handleCategoryClick('Pendants')}>Solitaire Pendants</button>
-                      <button onClick={() => handleCategoryClick('Necklaces')}>Clavicle Chokers</button>
-                      <button onClick={() => handleCategoryClick('Necklaces')}>Layered Chains</button>
+                      <h4>By Style &amp; Finish</h4>
+                      <button onClick={() => handleCategoryClick('Necklaces')}>Gold-Tone Finish</button>
+                      <button onClick={() => handleCategoryClick('Necklaces')}>Rose Gold-Tone</button>
+                      <button onClick={() => handleCategoryClick('Necklaces')}>Decorative Stone Accents</button>
+                      <button onClick={() => handleCategoryClick('Necklaces')}>Anti-Tarnish Daily Wear</button>
                     </div>
                     <div className="mega-col">
-                      <h4>By Metal &amp; Purity</h4>
-                      <button onClick={() => handleCategoryClick('Necklaces')}>18K Rose Gold</button>
-                      <button onClick={() => handleCategoryClick('Necklaces')}>18K Champagne Gold</button>
-                      <button onClick={() => handleCategoryClick('Necklaces')}>925 Sterling Silver</button>
-                      <button onClick={() => handleCategoryClick('Necklaces')}>Anti-Tarnish Daily Wear</button>
+                      <h4>Categories</h4>
+                      <button onClick={() => handleCategoryClick('Necklaces')}>All Necklaces</button>
+                      <button onClick={() => handleCategoryClick('Pendants')}>Floral Pendants</button>
+                      <button onClick={() => handleCategoryClick('Necklaces')}>Layered Chains</button>
+                      <button onClick={() => handleCategoryClick('Necklaces')}>Charm Necklaces</button>
                     </div>
                     <div className="mega-card-preview">
                       <div className="preview-img-box">
-                        <img src="/assets/logo.jpg" alt="Signature Lotus Pendant" />
+                        <img src="/assets/products/tulip-bloom-necklace-1.jpg" alt="Tulip Bloom Beaded Necklace" />
                       </div>
                       <div className="preview-details">
-                        <span className="preview-tag">SIGNATURE ATELIER</span>
-                        <h5>The Grand Aazhi Lotus</h5>
-                        <p>18K Rose Gold &bull; Burgundy Tourmaline</p>
-                        <span className="preview-link" onClick={() => navigate('product-detail', 'aazhi-lotus-pendant')}>
+                        <span className="preview-tag">FEATURED</span>
+                        <h5>Tulip Bloom Beaded Necklace</h5>
+                        <p>Gold-Tone Finish &bull; Decorative Stones</p>
+                        <span className="preview-link" onClick={() => navigate('product-detail', 'tulip-bloom-beaded-necklace')}>
                           Explore Design &rarr;
                         </span>
                       </div>
@@ -279,9 +270,9 @@ export default function Navbar({ onReplayIntro }) {
                         <img src="/assets/logo_vignette.png" alt="Aazhi Atelier Story" />
                       </div>
                       <div className="preview-details">
-                        <span className="preview-tag">MAISON HERITAGE</span>
-                        <h5>"Your Elegance, Your Ocean"</h5>
-                        <p>18K Anti-Tarnish Recycled Gold</p>
+                        <span className="preview-tag">AAZHI</span>
+                        <h5>"Your ocean, your elegance"</h5>
+                        <p>Anti-Tarnish &amp; Artificial Flower Accessories</p>
                         <span className="preview-link" onClick={() => navigate('catalog')}>
                           Discover All &rarr;
                         </span>
@@ -294,31 +285,12 @@ export default function Navbar({ onReplayIntro }) {
 
             {/* About Us */}
             <button
-              className="nav-link-btn"
-              onClick={() => {
-                if (activeView !== 'home') navigate('home');
-                setTimeout(() => {
-                  const elem = document.querySelector('.brand-storytelling-editorial');
-                  if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-                }, 100);
-              }}
+              className={`nav-link-btn ${activeView === 'about' ? 'active-link' : ''}`}
+              onClick={() => navigate('about')}
             >
               About Us
             </button>
           </nav>
-
-          {/* Central Luxury Brand Identity */}
-          <div className="brand-center-lockup" onClick={() => navigate('home')}>
-            <img
-              src="/assets/logo_transparent.png"
-              alt="PROJECT AAZHI Emblem"
-              className="brand-logo-img"
-            />
-            <div className="brand-text-stack">
-              <span className="brand-main-name">PROJECT AAZHI</span>
-              <span className="brand-tagline-motto">FINE JEWELLERY</span>
-            </div>
-          </div>
 
           {/* Right Utilities (Search, Account, Wishlist, Cart) */}
           <div className="navbar-utilities-right">
@@ -333,9 +305,13 @@ export default function Navbar({ onReplayIntro }) {
 
             <button
               className="utility-icon-btn"
-              onClick={() => (user ? navigate('account') : setIsAuthModalOpen(true))}
+              onClick={() => {
+                if (!user) setIsAuthModalOpen(true);
+                else if (isAdmin) navigate('admin');
+                else navigate('account');
+              }}
               aria-label="Customer Account Profile"
-              title={user ? `Signed in as ${user.name}` : 'Sign In'}
+              title={user ? (isAdmin ? 'Admin Console' : `Signed in as ${user.name}`) : 'Sign In'}
             >
               <User size={19} />
               {user && <span className="user-active-dot" />}
@@ -372,8 +348,8 @@ export default function Navbar({ onReplayIntro }) {
           <aside className="mobile-drawer-panel" onClick={(e) => e.stopPropagation()}>
             <div className="mobile-drawer-header">
               <div className="mobile-logo-lockup" onClick={() => { navigate('home'); setIsMobileMenuOpen(false); }}>
-                <img src="/assets/logo_transparent.png" alt="PROJECT AAZHI Logo" />
-                <span>PROJECT AAZHI</span>
+                <img src="/assets/logo_transparent.png" alt="AAZHI Logo" />
+                <span>AAZHI</span>
               </div>
               <button
                 className="close-drawer-btn"
@@ -416,19 +392,15 @@ export default function Navbar({ onReplayIntro }) {
               </button>
               <button onClick={() => {
                 setIsMobileMenuOpen(false);
-                if (activeView !== 'home') navigate('home');
-                setTimeout(() => {
-                  const elem = document.querySelector('.brand-story-section');
-                  if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-                }, 100);
+                navigate('about');
               }}>
-                <span>About Us (Heritage)</span> <ChevronRight size={16} />
+                <span>About Us</span> <ChevronRight size={16} />
               </button>
             </nav>
 
             <div className="mobile-drawer-footer">
               <div className="mobile-trust-note">
-                <ShieldCheck size={16} /> 18K Anti-Tarnish &bull; 100% Waterproof
+                <ShieldCheck size={16} /> Anti-Tarnish &amp; Artificial Flower Accessories
               </div>
               <p className="mobile-phone-link">
                 <Phone size={14} /> Client Care: +91 98401 23456

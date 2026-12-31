@@ -3,14 +3,14 @@ import { Search, X, ArrowRight, Sparkles } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 const POPULAR_SEARCHES = [
-  'Lotus Pendant',
-  'Teardrop Earrings',
-  'Stacking Rings',
-  '18K Bangles',
-  'Tennis Bracelet',
-  'Burgundy Tourmaline',
-  'Waterproof Chains',
-  'Bridal Chokers'
+  'Tulip Necklace',
+  'Pink Pendant',
+  'Rice-Bead Chain',
+  'Green Stone Pendant',
+  'Butterfly Necklace',
+  'Layered Necklace',
+  'Anti-Tarnish',
+  'Artificial Flower'
 ];
 
 export default function SearchModal() {

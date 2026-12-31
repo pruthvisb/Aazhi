@@ -1,18 +1,34 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { INITIAL_PRODUCTS, CATEGORIES_DATA, ANNOUNCEMENTS_LIST } from '../data/products';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+
+function mapSupabaseUser(sbUser) {
+  if (!sbUser) return null;
+  const meta = sbUser.user_metadata || {};
+  return {
+    id: sbUser.id,
+    handle: meta.handle || '',
+    name: meta.full_name || meta.name || sbUser.email?.split('@')[0] || 'Aazhi Member',
+    email: sbUser.email || '',
+    phone: meta.phone || sbUser.phone || '',
+    role: sbUser.app_metadata?.role || 'customer',
+    addresses: meta.addresses || [],
+    paymentPreferences: meta.paymentPreferences || { defaultMethod: 'upi', upiId: '' }
+  };
+}
 
 const StoreContext = createContext();
 
 export function StoreProvider({ children }) {
   // Navigation Routing State
   const [activeView, setActiveView] = useState('home');
-  const [selectedProductId, setSelectedProductId] = useState('aazhi-lotus-pendant');
+  const [selectedProductId, setSelectedProductId] = useState(INITIAL_PRODUCTS[0].id);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
 
   // Products & Categories (Stateful for Admin mutations)
   const [products, setProducts] = useState(() => {
     try {
-      const saved = localStorage.getItem('aazhi_inventory');
+      const saved = localStorage.getItem('aazhi_inventory_v2');
       return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
     } catch {
       return INITIAL_PRODUCTS;
@@ -31,21 +47,8 @@ export function StoreProvider({ children }) {
   // Cart State
   const [cart, setCart] = useState(() => {
     try {
-      const saved = localStorage.getItem('aazhi_cart');
-      return saved ? JSON.parse(saved) : [
-        {
-          cartItemId: 'item-1',
-          product: INITIAL_PRODUCTS[0], // Blossom Pearl Necklace ₹4,299
-          quantity: 1,
-          variant: { metal: '18K Gold Plated', size: 'Standard (16-18 Inch)' }
-        },
-        {
-          cartItemId: 'item-2',
-          product: INITIAL_PRODUCTS[1], // Lotus Drop Earrings ₹2,199
-          quantity: 1,
-          variant: { metal: '18K Rose Gold Plated' }
-        }
-      ];
+      const saved = localStorage.getItem('aazhi_cart_v2');
+      return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
     }
@@ -54,149 +57,20 @@ export function StoreProvider({ children }) {
   // Wishlist State
   const [wishlist, setWishlist] = useState(() => {
     try {
-      const saved = localStorage.getItem('aazhi_wishlist');
-      return saved ? JSON.parse(saved) : ['aazhi-lotus-pendant', 'ocean-whispers-earrings'];
+      const saved = localStorage.getItem('aazhi_wishlist_v2');
+      return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
     }
   });
 
-  // User Authentication & Profile
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('aazhi_user');
-      return saved ? JSON.parse(saved) : {
-        id: 'usr-8821',
-        name: 'Priya Sundaram',
-        email: 'priya.sundaram@example.com',
-        phone: '+91 98401 23456',
-        addresses: [
-          {
-            id: 'addr-1',
-            isDefault: true,
-            label: 'Home',
-            name: 'Priya Sundaram',
-            addressLine: 'A-402, Ocean Vista Residences, Race Course',
-            city: 'Coimbatore',
-            state: 'Tamil Nadu',
-            pincode: '641004',
-            phone: '+91 98401 23456'
-          },
-          {
-            id: 'addr-2',
-            isDefault: false,
-            label: 'Office',
-            name: 'Priya Sundaram',
-            addressLine: 'Level 4, TIDEL Park, Avinashi Road',
-            city: 'Coimbatore',
-            state: 'Tamil Nadu',
-            pincode: '641001',
-            phone: '+91 98401 23456'
-          }
-        ]
-      };
-    } catch {
-      return null;
-    }
-  });
+  // User Authentication & Profile (hydrated from Supabase Auth)
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
 
-  // Orders History
-  const [orders, setOrders] = useState(() => {
-    try {
-      const saved = localStorage.getItem('aazhi_orders');
-      return saved ? JSON.parse(saved) : [
-        {
-          orderId: 'AZH10248',
-          customer: 'Priya S.',
-          date: '14 Mar 2026',
-          status: 'Out for Delivery',
-          trackingNumber: 'BLUEDART-8492091',
-          items: [
-            {
-              product: INITIAL_PRODUCTS[0],
-              quantity: 1,
-              price: 4299,
-              variant: { metal: '18K Gold Plated' }
-            },
-            {
-              product: INITIAL_PRODUCTS[1],
-              quantity: 1,
-              price: 2199,
-              variant: { metal: '18K Rose Gold Plated' }
-            }
-          ],
-          subtotal: 6498,
-          discount: 0,
-          shipping: 0,
-          total: 6498,
-          paymentMethod: 'UPI (Google Pay)',
-          address: {
-            name: 'Priya Sundaram',
-            addressLine: 'A-402, Ocean Vista Residences, Race Course',
-            city: 'Coimbatore',
-            state: 'Tamil Nadu',
-            pincode: '641004'
-          }
-        },
-        {
-          orderId: 'AZH10247',
-          customer: 'Meera K.',
-          date: '12 Mar 2026',
-          status: 'Delivered',
-          trackingNumber: 'BLUEDART-8492090',
-          items: [
-            {
-              product: INITIAL_PRODUCTS[1],
-              quantity: 1,
-              price: 2199,
-              variant: { metal: '18K Rose Gold Plated' }
-            }
-          ],
-          subtotal: 2199,
-          discount: 0,
-          shipping: 0,
-          total: 2199,
-          paymentMethod: 'Credit Card',
-          address: {
-            name: 'Meera K.',
-            addressLine: '12, Anna Nagar',
-            city: 'Chennai',
-            state: 'Tamil Nadu',
-            pincode: '600028'
-          }
-        },
-        {
-          orderId: 'AZH10246',
-          customer: 'Divya R.',
-          date: '10 Mar 2026',
-          status: 'Processing',
-          trackingNumber: 'BLUEDART-8492089',
-          items: [
-            {
-              product: INITIAL_PRODUCTS[0],
-              quantity: 1,
-              price: 4299,
-              variant: { metal: '18K Gold Plated' }
-            }
-          ],
-          subtotal: 4299,
-          discount: 0,
-          shipping: 0,
-          total: 4299,
-          paymentMethod: 'Net Banking',
-          address: {
-            name: 'Divya R.',
-            addressLine: '84, Indiranagar',
-            city: 'Bangalore',
-            state: 'Karnataka',
-            pincode: '560001'
-          }
-        }
-      ];
-    } catch {
-      return [];
-    }
-  });
+  // Orders History (loaded strictly for the signed-in user from Supabase)
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
 
   // Catalog Filters State
   const [catalogFilters, setCatalogFilters] = useState({
@@ -216,22 +90,145 @@ export function StoreProvider({ children }) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isAdminMode, setIsAdminMode] = useState(false);
-  const [appliedCoupon, setAppliedCoupon] = useState('AAZHI10'); // Default welcome offer
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [toast, setToast] = useState(null);
 
-  // Sync state to LocalStorage
+  // Admin-managed Coupons
+  const [coupons, setCoupons] = useState(() => {
+    try {
+      const saved = localStorage.getItem('aazhi_coupons_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Authorized Admin check (email + optional app_metadata.role === 'admin')
+  const configuredAdminEmail = (import.meta.env.VITE_ADMIN_EMAIL || 'aazhi.in.contact@gmail.com').trim().toLowerCase();
+  const isAdmin = Boolean(
+    user && (
+      user.role === 'admin' ||
+      (user.email || '').trim().toLowerCase() === configuredAdminEmail
+    )
+  );
+
+  // Listen to Supabase Auth session changes
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      setAuthLoading(false);
+      return;
+    }
+
+    let active = true;
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!active) return;
+      setUser(session?.user ? mapSupabaseUser(session.user) : null);
+      setAuthLoading(false);
+    }).catch(() => {
+      if (active) setAuthLoading(false);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ? mapSupabaseUser(session.user) : null);
+      setAuthLoading(false);
+    });
+
+    return () => {
+      active = false;
+      subscription?.unsubscribe();
+    };
+  }, []);
+
+  // Fetch orders from Supabase (all orders for authorized admin; own orders for customers)
+  useEffect(() => {
+    if (!user?.id) {
+      setOrders([]);
+      setOrdersLoading(false);
+      return;
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      setOrders([]);
+      setOrdersLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setOrdersLoading(true);
+
+    let query = supabase
+      .from('orders')
+      .select('*, order_items(*)')
+      .order('created_at', { ascending: false });
+
+    if (!isAdmin) {
+      query = query.eq('user_id', user.id);
+    }
+
+    query
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error || !Array.isArray(data)) {
+          setOrders([]);
+        } else {
+          const mapped = data.map((row) => ({
+            orderId: row.order_number || row.id,
+            customer: row.customer_name || '',
+            email: row.customer_email || '',
+            phone: row.customer_phone || '',
+            date: new Date(row.created_at).toLocaleDateString('en-IN', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric'
+            }),
+            status: row.order_status || 'Placed',
+            trackingNumber: row.tracking_number || 'Pending Dispatch',
+            subtotal: Number(row.subtotal) || 0,
+            discount: Number(row.discount) || 0,
+            shipping: Number(row.shipping_fee) || 0,
+            total: Number(row.total) || 0,
+            paymentMethod: row.payment_method || 'UPI',
+            address: row.shipping_address || {},
+            items: (row.order_items || []).map((item) => ({
+              quantity: item.quantity,
+              price: Number(item.unit_price) || 0,
+              variant: item.variant || {},
+              product: {
+                id: item.product_id || item.sku || item.id,
+                name: item.product_name,
+                price: Number(item.unit_price) || 0,
+                primaryImage: '/assets/logo.jpg',
+                metal: item.variant?.metal || ''
+              }
+            }))
+          }));
+          setOrders(mapped);
+        }
+        setOrdersLoading(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setOrders([]);
+          setOrdersLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, isAdmin]);
+
+  // Sync catalog/cart/wishlist/coupons state to LocalStorage (never mock/global orders)
   useEffect(() => {
     try {
-      localStorage.setItem('aazhi_inventory', JSON.stringify(products));
-      localStorage.setItem('aazhi_cart', JSON.stringify(cart));
-      localStorage.setItem('aazhi_wishlist', JSON.stringify(wishlist));
-      localStorage.setItem('aazhi_orders', JSON.stringify(orders));
+      localStorage.setItem('aazhi_inventory_v2', JSON.stringify(products));
+      localStorage.setItem('aazhi_cart_v2', JSON.stringify(cart));
+      localStorage.setItem('aazhi_wishlist_v2', JSON.stringify(wishlist));
       localStorage.setItem('aazhi_announcements', JSON.stringify(announcements));
-      if (user) localStorage.setItem('aazhi_user', JSON.stringify(user));
+      localStorage.setItem('aazhi_coupons_v1', JSON.stringify(coupons));
     } catch (e) {
       console.warn('Storage sync issue', e);
     }
-  }, [products, cart, wishlist, orders, user, announcements]);
+  }, [products, cart, wishlist, announcements, coupons]);
 
   // Toast notifier
   const showToast = (message) => {
@@ -249,26 +246,29 @@ export function StoreProvider({ children }) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Cart Calculations
+  // Cart Calculations (no free-shipping offer or bulk/multi-order discount currently active)
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
   const subtotal = cart.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
-  const freeShippingThreshold = 999;
-  const amountToFreeShipping = Math.max(0, freeShippingThreshold - subtotal);
-  const shippingFee = subtotal >= freeShippingThreshold || cartCount === 0 ? 0 : 150;
+  const freeShippingThreshold = 0;
+  const amountToFreeShipping = 0;
+  const shippingFee = 0; // Calculated by location; not waived by order value or order count
 
-  // Coupon Discount
+  // Coupon Discount (reads admin-managed coupons)
   let discountAmount = 0;
-  if (appliedCoupon === 'AAZHI10') {
-    discountAmount = Math.round(subtotal * 0.10);
-  } else if (appliedCoupon === 'WELCOME500' && subtotal >= 2500) {
-    discountAmount = 500;
-  } else if (appliedCoupon === 'FESTIVE15') {
-    discountAmount = Math.round(subtotal * 0.15);
+  const activeCouponObj = appliedCoupon
+    ? coupons.find((c) => c.code === appliedCoupon && c.active)
+    : null;
+  if (activeCouponObj && subtotal >= (Number(activeCouponObj.minOrder) || 0)) {
+    if (activeCouponObj.type === 'percent') {
+      discountAmount = Math.round(subtotal * (Number(activeCouponObj.value) / 100));
+    } else {
+      discountAmount = Math.min(subtotal, Number(activeCouponObj.value) || 0);
+    }
   }
   const orderTotal = Math.max(0, subtotal - discountAmount + shippingFee);
 
   // Cart Actions
-  const addToCart = (product, quantity = 1, variant = { metal: '18K Rose Gold' }) => {
+  const addToCart = (product, quantity = 1, variant = { metal: 'Gold-Tone Finish' }) => {
     setCart((prev) => {
       const existingIdx = prev.findIndex(
         (item) => item.product.id === product.id && item.variant?.metal === variant?.metal
@@ -315,13 +315,22 @@ export function StoreProvider({ children }) {
 
   const applyCoupon = (code) => {
     const cleanCode = code.trim().toUpperCase();
-    if (cleanCode === 'AAZHI10' || cleanCode === 'WELCOME500' || cleanCode === 'FESTIVE15') {
-      setAppliedCoupon(cleanCode);
-      showToast(`Coupon code ${cleanCode} applied successfully!`);
-      return { success: true };
+    const match = coupons.find((c) => c.code === cleanCode && c.active);
+    if (!match) {
+      showToast('Invalid or inactive coupon code.');
+      return { success: false, error: 'Invalid Coupon' };
     }
-    showToast('Invalid coupon code. Try "AAZHI10" or "WELCOME500".');
-    return { success: false, error: 'Invalid Coupon' };
+    if (match.expiry && new Date(match.expiry) < new Date()) {
+      showToast(`Coupon ${cleanCode} has expired.`);
+      return { success: false, error: 'Expired Coupon' };
+    }
+    if (subtotal < (Number(match.minOrder) || 0)) {
+      showToast(`Minimum order of ₹${Number(match.minOrder).toLocaleString('en-IN')} required for ${cleanCode}.`);
+      return { success: false, error: 'Minimum Order Not Met' };
+    }
+    setAppliedCoupon(cleanCode);
+    showToast(`Coupon code ${cleanCode} applied successfully!`);
+    return { success: true };
   };
 
   const removeCoupon = () => {
@@ -371,6 +380,36 @@ export function StoreProvider({ children }) {
     showToast(`Order #${orderId} status updated to: ${newStatus}`);
   };
 
+  const updateOrderTracking = (orderId, trackingNumber) => {
+    setOrders((prev) =>
+      prev.map((o) => (o.orderId === orderId ? { ...o, trackingNumber } : o))
+    );
+    showToast(`Tracking number updated for Order #${orderId}.`);
+  };
+
+  const adminAddCoupon = (coupon) => {
+    const cleanCode = coupon.code.trim().toUpperCase();
+    if (coupons.some((c) => c.code === cleanCode)) {
+      showToast(`Coupon "${cleanCode}" already exists.`);
+      return;
+    }
+    setCoupons((prev) => [
+      { ...coupon, id: `cpn-${Date.now()}`, code: cleanCode, active: true },
+      ...prev
+    ]);
+    showToast(`Coupon "${cleanCode}" created.`);
+  };
+
+  const adminToggleCoupon = (id) => {
+    setCoupons((prev) => prev.map((c) => (c.id === id ? { ...c, active: !c.active } : c)));
+    showToast('Coupon status updated.');
+  };
+
+  const adminDeleteCoupon = (id) => {
+    setCoupons((prev) => prev.filter((c) => c.id !== id));
+    showToast('Coupon deleted.');
+  };
+
   // Admin Actions
   const adminAddProduct = (newProduct) => {
     const id = newProduct.id || `aazhi-${newProduct.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${Date.now()}`;
@@ -402,15 +441,159 @@ export function StoreProvider({ children }) {
     showToast('Announcement ticker updated.');
   };
 
-  // User Actions
+  // User Authentication Actions (Supabase Auth)
+  const signInWithEmail = async (email, password) => {
+    if (!isSupabaseConfigured || !supabase) {
+      return { error: 'Authentication service is not configured yet.' };
+    }
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password
+    });
+    if (error) return { error: error.message };
+    const mapped = mapSupabaseUser(data.user);
+    const signedInAsAdmin =
+      mapped.role === 'admin' ||
+      (mapped.email || '').trim().toLowerCase() === configuredAdminEmail;
+    setUser(mapped);
+    setIsAuthModalOpen(false);
+    if (signedInAsAdmin) {
+      setIsAdminMode(true);
+      setActiveView('admin');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Signed in to Aazhi Admin Console.');
+    } else {
+      showToast(`Welcome back, ${mapped.name}!`);
+    }
+    return { user: mapped };
+  };
+
+  const signUpWithEmail = async ({ name, email, password, phone = '' }) => {
+    if (!isSupabaseConfigured || !supabase) {
+      return { error: 'Authentication service is not configured yet.' };
+    }
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: { full_name: name.trim(), phone: phone.trim() }
+      }
+    });
+    if (error) return { error: error.message };
+
+    if (data.session?.user) {
+      const mapped = mapSupabaseUser(data.session.user);
+      setUser(mapped);
+      setIsAuthModalOpen(false);
+      showToast(`Welcome to Aazhi, ${mapped.name}!`);
+      return { user: mapped, needsConfirmation: false };
+    }
+    return { needsConfirmation: true };
+  };
+
+  const resetPassword = async (email) => {
+    if (!isSupabaseConfigured || !supabase) {
+      return { error: 'Authentication service is not configured yet.' };
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}`
+    });
+    if (error) return { error: error.message };
+    return { success: true };
+  };
+
   const loginUser = (userData) => {
     setUser(userData);
     setIsAuthModalOpen(false);
     showToast(`Welcome back, ${userData.name}!`);
   };
 
-  const logoutUser = () => {
+  const updateUserProfile = async ({ name, phone, handle }) => {
+    if (!user) return { error: 'Please sign in first.' };
+    if (!isSupabaseConfigured || !supabase) {
+      return { error: 'Authentication service is not configured.' };
+    }
+    const cleanHandle = (handle || '').trim().replace(/[^a-zA-Z0-9._-]/g, '');
+    const { data, error } = await supabase.auth.updateUser({
+      data: {
+        full_name: (name || '').trim(),
+        phone: (phone || '').trim(),
+        handle: cleanHandle
+      }
+    });
+    if (error) return { error: error.message };
+    const mapped = mapSupabaseUser(data.user);
+    setUser(mapped);
+    showToast('Profile details updated.');
+    return { user: mapped };
+  };
+
+  const updateUserEmail = async (newEmail) => {
+    if (!user) return { error: 'Please sign in first.' };
+    if (!isSupabaseConfigured || !supabase) {
+      return { error: 'Authentication service is not configured.' };
+    }
+    const cleanEmail = (newEmail || '').trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return { error: 'Please enter a valid email address.' };
+    }
+    const { error } = await supabase.auth.updateUser({ email: cleanEmail });
+    if (error) return { error: error.message };
+    showToast('Confirmation link sent to verify your new email.');
+    return { success: true };
+  };
+
+  const updateUserPassword = async (newPassword) => {
+    if (!user) return { error: 'Please sign in first.' };
+    if (!isSupabaseConfigured || !supabase) {
+      return { error: 'Authentication service is not configured.' };
+    }
+    if (!newPassword || newPassword.length < 6) {
+      return { error: 'Password must be at least 6 characters.' };
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) return { error: error.message };
+    showToast('Password updated successfully.');
+    return { success: true };
+  };
+
+  const saveUserAddresses = async (addresses) => {
+    if (!user) return { error: 'Please sign in first.' };
+    if (!isSupabaseConfigured || !supabase) {
+      return { error: 'Authentication service is not configured.' };
+    }
+    const { data, error } = await supabase.auth.updateUser({
+      data: { addresses }
+    });
+    if (error) return { error: error.message };
+    const mapped = mapSupabaseUser(data.user);
+    setUser(mapped);
+    showToast('Saved addresses updated.');
+    return { user: mapped };
+  };
+
+  const savePaymentPreferences = async (paymentPreferences) => {
+    if (!user) return { error: 'Please sign in first.' };
+    if (!isSupabaseConfigured || !supabase) {
+      return { error: 'Authentication service is not configured.' };
+    }
+    const { data, error } = await supabase.auth.updateUser({
+      data: { paymentPreferences }
+    });
+    if (error) return { error: error.message };
+    const mapped = mapSupabaseUser(data.user);
+    setUser(mapped);
+    showToast('Payment preferences saved.');
+    return { user: mapped };
+  };
+
+  const logoutUser = async () => {
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut().catch(() => {});
+    }
     setUser(null);
+    setIsAdminMode(false);
+    setActiveView('home');
     showToast('Signed out of your account.');
   };
 
@@ -457,9 +640,19 @@ export function StoreProvider({ children }) {
 
         // User & Orders
         user,
+        authLoading,
         orders,
+        ordersLoading,
         placeOrder,
         updateOrderStatus,
+        signInWithEmail,
+        signUpWithEmail,
+        resetPassword,
+        updateUserProfile,
+        updateUserEmail,
+        updateUserPassword,
+        saveUserAddresses,
+        savePaymentPreferences,
         loginUser,
         logoutUser,
 
@@ -472,10 +665,17 @@ export function StoreProvider({ children }) {
         setIsAdminMode,
 
         // Admin
+        isAdmin,
+        configuredAdminEmail,
+        coupons,
+        updateOrderTracking,
         adminAddProduct,
         adminUpdateProduct,
         adminDeleteProduct,
         adminUpdateAnnouncements,
+        adminAddCoupon,
+        adminToggleCoupon,
+        adminDeleteCoupon,
 
         // Toast
         toast,

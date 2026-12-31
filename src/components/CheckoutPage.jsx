@@ -28,13 +28,13 @@ export default function CheckoutPage() {
   } = useStore();
 
   const [formData, setFormData] = useState({
-    fullName: user ? user.name : 'Priya Sundaram',
-    email: user ? user.email : 'priya.sundaram@example.com',
-    phone: user ? user.phone : '9840123456',
-    addressLine: user?.addresses?.[0]?.addressLine || 'A-402, Ocean Vista Residences, ECR Road',
-    city: user?.addresses?.[0]?.city || 'Chennai',
-    state: user?.addresses?.[0]?.state || 'Tamil Nadu',
-    pincode: user?.addresses?.[0]?.pincode || '600041'
+    fullName: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    addressLine: user?.addresses?.[0]?.addressLine || '',
+    city: user?.addresses?.[0]?.city || '',
+    state: user?.addresses?.[0]?.state || '',
+    pincode: user?.addresses?.[0]?.pincode || ''
   });
 
   const [paymentMethod, setPaymentMethod] = useState('upi'); // 'upi' | 'card' | 'cod'
@@ -93,7 +93,7 @@ export default function CheckoutPage() {
             <CheckCircle2 size={48} />
           </div>
 
-          <span className="confirmation-kicker">HAUTE JOAILLERIE DISPATCH</span>
+          <span className="confirmation-kicker">AAZHI ORDER</span>
           <h1 className="confirmation-title">Order Confirmed</h1>
           <p className="confirmation-subtitle">
             Thank you, {confirmedOrder.address.name}. Your atelier order has been placed with reverence.
@@ -153,11 +153,11 @@ export default function CheckoutPage() {
                 </div>
               )}
               <div className="r-row">
-                <span>Insured Express Shipping</span>
-                <span>FREE</span>
+                <span>Shipping</span>
+                <span>Calculated by location</span>
               </div>
               <div className="r-row grand-total">
-                <span>Total Amount Paid</span>
+                <span>Order Total (excl. location shipping)</span>
                 <span>₹{confirmedOrder.total.toLocaleString('en-IN')}</span>
               </div>
             </div>
@@ -297,11 +297,11 @@ export default function CheckoutPage() {
                 <div className="ship-info">
                   <Truck size={20} className="ship-icon" />
                   <div>
-                    <strong>Complimentary Insured Express Delivery</strong>
-                    <p>Dispatched via BlueDart / Delhivery in tamper-proof security casket.</p>
+                    <strong>Shipping Across India (Calculated by Location)</strong>
+                    <p>Dispatched from Coimbatore (PIN 641654) within 1–3 days. No return or exchange; opening video mandatory for claims.</p>
                   </div>
                 </div>
-                <span className="ship-cost">{shippingFee === 0 ? 'FREE' : `₹${shippingFee}`}</span>
+                <span className="ship-cost">By Location</span>
               </div>
             </div>
 
@@ -343,24 +343,7 @@ export default function CheckoutPage() {
                       <CreditCard size={18} />
                       <strong>Credit / Debit Card</strong>
                     </div>
-                    <p>Visa, MasterCard, RuPay &amp; American Express supported via Razorpay.</p>
-                  </div>
-                </label>
-
-                <label className={`payment-option-tile ${paymentMethod === 'cod' ? 'selected' : ''}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="cod"
-                    checked={paymentMethod === 'cod'}
-                    onChange={() => setPaymentMethod('cod')}
-                  />
-                  <div className="payment-tile-body">
-                    <div className="tile-title-row">
-                      <Banknote size={18} />
-                      <strong>Cash on Delivery (COD)</strong>
-                    </div>
-                    <p>Pay cash or UPI upon delivery at your doorstep.</p>
+                    <p>Visa, MasterCard, RuPay &amp; American Express supported.</p>
                   </div>
                 </label>
               </div>
@@ -403,10 +386,10 @@ export default function CheckoutPage() {
                 )}
                 <div className="s-row">
                   <span>Shipping</span>
-                  <span>{shippingFee === 0 ? 'FREE' : `₹${shippingFee}`}</span>
+                  <span>Calculated by location</span>
                 </div>
                 <div className="s-row final-total">
-                  <span>Grand Total</span>
+                  <span>Order Total</span>
                   <span>₹{orderTotal.toLocaleString('en-IN')}</span>
                 </div>
               </div>
@@ -416,12 +399,12 @@ export default function CheckoutPage() {
                 disabled={isSubmitting}
                 className="btn-complete-order"
               >
-                {isSubmitting ? 'Securing Atelier Order...' : `Pay ₹${orderTotal.toLocaleString('en-IN')} & Place Order`}
+                {isSubmitting ? 'Placing Order...' : `Place Order (₹${orderTotal.toLocaleString('en-IN')})`}
               </button>
 
               <div className="checkout-guarantee-note">
                 <ShieldCheck size={16} />
-                <span>100% Insured Delivery &bull; 15-Day Doorstep Returns</span>
+                <span>No return or exchange &bull; Opening video mandatory for claims</span>
               </div>
             </div>
           </div>

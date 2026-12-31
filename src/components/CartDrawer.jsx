@@ -17,11 +17,9 @@ export default function CartDrawer() {
     cart,
     cartCount,
     subtotal,
-    freeShippingThreshold,
-    amountToFreeShipping,
-    shippingFee,
     discountAmount,
     appliedCoupon,
+    coupons,
     orderTotal,
     removeFromCart,
     updateQuantity,
@@ -33,6 +31,7 @@ export default function CartDrawer() {
   } = useStore();
 
   const [couponInput, setCouponInput] = useState('');
+  const hasActiveCoupons = Array.isArray(coupons) && coupons.some((c) => c.active);
 
   if (!isCartOpen) return null;
 
@@ -48,8 +47,6 @@ export default function CartDrawer() {
     setIsCartOpen(false);
     navigate('checkout');
   };
-
-  const freeShippingProgress = Math.min(100, Math.round((subtotal / freeShippingThreshold) * 100));
 
   return (
     <div className="cart-drawer-overlay" onClick={() => setIsCartOpen(false)}>
@@ -69,23 +66,11 @@ export default function CartDrawer() {
           </button>
         </div>
 
-        {/* Free Shipping Progress Indicator */}
+        {/* Neutral Shipping Notice (No free-shipping or bulk-order offer active) */}
         <div className="free-shipping-progress-banner">
-          {amountToFreeShipping > 0 ? (
-            <p className="shipping-hint-text">
-              Add <strong>₹{amountToFreeShipping.toLocaleString('en-IN')}</strong> more to unlock <strong>FREE Express Delivery</strong>!
-            </p>
-          ) : (
-            <p className="shipping-hint-text unlocked">
-              <Sparkles size={14} className="gold-spark" /> You unlocked <strong>FREE Insured Express Delivery</strong>!
-            </p>
-          )}
-          <div className="shipping-progress-bar-track">
-            <div
-              className="shipping-progress-bar-fill"
-              style={{ width: `${freeShippingProgress}%` }}
-            />
-          </div>
+          <p className="shipping-hint-text">
+            Ships across India (dispatched in 1–3 days) &bull; <strong>Delivery charge calculated by location</strong>
+          </p>
         </div>
 
         {/* Cart Items List */}
@@ -153,7 +138,7 @@ export default function CartDrawer() {
             <div className="empty-cart-state">
               <ShoppingBag size={48} className="empty-bag-icon" />
               <h4>Your Shopping Bag is Empty</h4>
-              <p>Explore our curated collections of anti-tarnish 18K gold and precious tourmalines.</p>
+              <p>Explore our anti-tarnish jewellery and artificial flower accessories.</p>
               <button
                 className="btn-lux-primary"
                 onClick={() => { setIsCartOpen(false); navigate('catalog'); }}
@@ -164,32 +149,34 @@ export default function CartDrawer() {
           )}
         </div>
 
-        {/* Cart Drawer Footer (Coupons, Breakdown, Checkout) */}
+        {/* Cart Drawer Footer (Breakdown, Checkout) */}
         {cart.length > 0 && (
           <div className="cart-drawer-footer">
-            {/* Promo Code Form */}
-            <div className="coupon-code-block">
-              {appliedCoupon ? (
-                <div className="applied-coupon-pill">
-                  <span className="coupon-tag-label">
-                    <Tag size={13} /> {appliedCoupon} (-₹{discountAmount.toLocaleString('en-IN')})
-                  </span>
-                  <button className="remove-coupon-btn" onClick={removeCoupon}>
-                    Remove
-                  </button>
-                </div>
-              ) : (
-                <form className="coupon-input-form" onSubmit={handleApplyCoupon}>
-                  <input
-                    type="text"
-                    placeholder="Coupon code (e.g. AAZHI10)"
-                    value={couponInput}
-                    onChange={(e) => setCouponInput(e.target.value)}
-                  />
-                  <button type="submit">Apply</button>
-                </form>
-              )}
-            </div>
+            {/* Show Coupon Input only when Admin has active coupons */}
+            {(hasActiveCoupons || appliedCoupon) && (
+              <div className="coupon-code-block">
+                {appliedCoupon ? (
+                  <div className="applied-coupon-pill">
+                    <span className="coupon-tag-label">
+                      <Tag size={13} /> {appliedCoupon} (-₹{discountAmount.toLocaleString('en-IN')})
+                    </span>
+                    <button className="remove-coupon-btn" onClick={removeCoupon}>
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <form className="coupon-input-form" onSubmit={handleApplyCoupon}>
+                    <input
+                      type="text"
+                      placeholder="Enter coupon code"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                    />
+                    <button type="submit">Apply</button>
+                  </form>
+                )}
+              </div>
+            )}
 
             {/* Price Breakdown */}
             <div className="cart-breakdown-table">
@@ -199,16 +186,16 @@ export default function CartDrawer() {
               </div>
               {discountAmount > 0 && (
                 <div className="breakdown-row discount">
-                  <span>Privilege Discount</span>
+                  <span>Discount ({appliedCoupon})</span>
                   <span>-₹{discountAmount.toLocaleString('en-IN')}</span>
                 </div>
               )}
               <div className="breakdown-row">
-                <span>Insured Express Shipping</span>
-                <span>{shippingFee === 0 ? <strong className="free-text">FREE</strong> : `₹${shippingFee}`}</span>
+                <span>Shipping</span>
+                <span>Calculated by location</span>
               </div>
               <div className="breakdown-row total-row">
-                <span>Grand Total</span>
+                <span>Estimated Total</span>
                 <span>₹{orderTotal.toLocaleString('en-IN')}</span>
               </div>
             </div>
@@ -219,7 +206,7 @@ export default function CartDrawer() {
             </button>
 
             <div className="cart-security-reassurance">
-              <ShieldCheck size={14} /> 256-Bit Encrypted &bull; 15-Day Return Guarantee
+              <ShieldCheck size={14} /> UPI &amp; Cards &bull; Opening video mandatory for claims
             </div>
           </div>
         )}

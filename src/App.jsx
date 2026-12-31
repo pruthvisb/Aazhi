@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import CinematicIntro from './components/CinematicIntro';
 import Navbar from './components/Navbar';
@@ -9,23 +9,29 @@ import NewArrivalsBanner from './components/NewArrivalsBanner';
 import TrendingNow from './components/TrendingNow';
 import FeaturedCollections from './components/FeaturedCollections';
 import BrandStory from './components/BrandStory';
-import CustomerReviews from './components/CustomerReviews';
 import SocialGallery from './components/SocialGallery';
+import JoinTheCircle from './components/JoinTheCircle';
 import Footer from './components/Footer';
+import RevealSection from './components/RevealSection';
 import ProductListingPage from './components/ProductListingPage';
 import ProductDetailPage from './components/ProductDetailPage';
+import AboutUsPage from './components/AboutUsPage';
 import CheckoutPage from './components/CheckoutPage';
 import CustomerAccount from './components/CustomerAccount';
 import AdminDashboard from './components/AdminDashboard';
 import CartDrawer from './components/CartDrawer';
 import SearchModal from './components/SearchModal';
 import QuickViewModal from './components/QuickViewModal';
+import AuthModal from './components/AuthModal';
+import MobileBottomNav from './components/MobileBottomNav';
+import { useScrollVars, ScrollProgressBar, ParallaxLayer3D } from './components/ScrollScene3D';
 import './App.css';
 
 const STORAGE_KEY = 'aazhi_luxury_intro_seen';
 
 function AppContent() {
   const { activeView, toast } = useStore();
+  useScrollVars();
 
   // Intro is shown only once per browser session unless explicitly replayed
   const [showIntro, setShowIntro] = useState(() => {
@@ -64,6 +70,7 @@ function AppContent() {
 
       {/* Main Boutique Page Viewport */}
       <div className={`boutique-main-page ${!showIntro ? 'revealed' : 'waiting'}`}>
+        <ScrollProgressBar />
         <Navbar onReplayIntro={handleReplayIntro} />
 
         {/* Dynamic Route View Switching */}
@@ -71,19 +78,20 @@ function AppContent() {
           {activeView === 'home' && (
             <>
               <HeroSection />
-              <ShopByCategory />
-              <NewArrivalsBanner />
-              <TrendingNow />
-              <FeaturedCollections />
-              <TrustBadges />
-              <BrandStory />
-              <CustomerReviews />
-              <SocialGallery />
+              <RevealSection><ShopByCategory /></RevealSection>
+              <ParallaxLayer3D depth={32} tilt={5}><NewArrivalsBanner /></ParallaxLayer3D>
+              <RevealSection><TrendingNow /></RevealSection>
+              <RevealSection><FeaturedCollections /></RevealSection>
+              <RevealSection><TrustBadges /></RevealSection>
+              <ParallaxLayer3D depth={30} tilt={4}><BrandStory /></ParallaxLayer3D>
+              <RevealSection><SocialGallery /></RevealSection>
+              <RevealSection><JoinTheCircle /></RevealSection>
             </>
           )}
 
           {activeView === 'catalog' && <ProductListingPage />}
           {activeView === 'product-detail' && <ProductDetailPage />}
+          {activeView === 'about' && <AboutUsPage />}
           {activeView === 'checkout' && <CheckoutPage />}
           {activeView === 'account' && <CustomerAccount />}
           {activeView === 'admin' && <AdminDashboard />}
@@ -96,6 +104,8 @@ function AppContent() {
       <CartDrawer />
       <SearchModal />
       <QuickViewModal />
+      <AuthModal />
+      <MobileBottomNav />
 
       {/* Luxury Toast Notification */}
       {toast && (

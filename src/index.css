@@ -1,38 +1,40 @@
 /* ==========================================================================
-   PROJECT AAZHI — LUXURY JEWELLERY DESIGN SYSTEM & TOKENS
-   Strict Palette specified by User:
-   - Deep Burgundy: #4A080F
-   - Dark Wine: #28050A
-   - Champagne Gold: #C99A55
-   - Rose Gold: #E8BFAE
-   - Ivory: #FFF9F1
-   - Warm White: #FFFFFF
-   - Text: #292323
+   AAZHI — EMERALD BOTANICAL LUXURY DESIGN SYSTEM
+   Palette matching the official Emerald & Gold Lotus emblem:
+   - Deep Emerald: #052E23
+   - Forest Night: #031D16
+   - Botanical Accent: #0B4A38
+   - Champagne Gold: #C8A870
+   - Soft Gold Mist: #D8C59B
+   - Botanical Sage-Ivory: #F4F6F3
+   - Pure Alabaster: #FFFFFF
+   - Pine Charcoal Text: #14211D
    ========================================================================== */
 
 :root {
-  /* Core Brand Colours */
-  --color-burgundy-deep: #4A080F;
-  --color-burgundy-wine: #28050A;
-  --color-gold-champagne: #C99A55;
-  --color-gold-champagne-light: #DFB779;
-  --color-gold-champagne-dark: #9F7535;
-  --color-rose-gold: #E8BFAE;
-  --color-rose-gold-light: #F4DFD7;
-  --color-rose-gold-dark: #C69A89;
-  --color-ivory: #FFF9F1;
-  --color-ivory-warm: #FAF2E8;
+  /* Core Brand Colours (names kept compatible across components) */
+  --color-burgundy-deep: #052E23;
+  --color-burgundy-wine: #031D16;
+  --color-emerald-accent: #0B4A38;
+  --color-gold-champagne: #C8A870;
+  --color-gold-champagne-light: #E2CFA7;
+  --color-gold-champagne-dark: #9B7B43;
+  --color-rose-gold: #C8D6CE;
+  --color-rose-gold-light: #E6ECE8;
+  --color-rose-gold-dark: #8EA699;
+  --color-ivory: #F4F6F3;
+  --color-ivory-warm: #EBF0EC;
   --color-white-warm: #FFFFFF;
-  --color-text-main: #292323;
-  --color-text-muted: #736968;
-  --color-border-subtle: rgba(201, 154, 85, 0.22);
-  --color-border-light: rgba(41, 35, 35, 0.1);
+  --color-text-main: #14211D;
+  --color-text-muted: #556660;
+  --color-border-subtle: rgba(5, 46, 35, 0.14);
+  --color-border-light: rgba(20, 33, 29, 0.09);
 
-  /* Shadows & Refined Elevation */
-  --shadow-lux-sm: 0 2px 10px rgba(40, 5, 10, 0.05);
-  --shadow-lux-md: 0 8px 24px rgba(40, 5, 10, 0.08), 0 2px 6px rgba(201, 154, 85, 0.05);
-  --shadow-lux-lg: 0 20px 48px rgba(40, 5, 10, 0.12), 0 4px 12px rgba(201, 154, 85, 0.08);
-  --shadow-burgundy: 0 15px 40px rgba(40, 5, 10, 0.5);
+  /* Crisp Architectural Elevation */
+  --shadow-lux-sm: 0 2px 12px rgba(3, 29, 22, 0.05);
+  --shadow-lux-md: 0 12px 30px rgba(3, 29, 22, 0.09);
+  --shadow-lux-lg: 0 24px 56px rgba(3, 29, 22, 0.14);
+  --shadow-burgundy: 0 18px 44px rgba(3, 29, 22, 0.45);
 
   /* Typography */
   --font-serif: 'Cinzel', 'Playfair Display', Georgia, serif;
@@ -41,7 +43,7 @@
 
   /* Transitions */
   --ease-lux: cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-smooth: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-smooth: all 0.32s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Base Styles */
@@ -67,11 +69,10 @@ body {
   line-height: 1.6;
 }
 
-/* Editorial Typography */
 h1, h2, h3, h4, .serif-font {
   font-family: var(--font-serif);
   font-weight: 500;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--color-burgundy-deep);
 }
 
@@ -97,7 +98,7 @@ img {
   display: block;
 }
 
-/* Custom Scrollbars */
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -106,22 +107,51 @@ img {
   background: var(--color-ivory);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-rose-gold);
-  border-radius: 4px;
+  background: #9DB2A6;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-gold-champagne);
+  background: var(--color-emerald-accent);
 }
 
 /* Utility Containers */
 .container-lux {
-  max-width: 1400px;
+  max-width: 1420px;
   margin: 0 auto;
-  padding: 0 32px;
+  padding: 0 36px;
 }
 
 @media (max-width: 768px) {
   .container-lux {
-    padding: 0 16px;
+    padding: 0 18px;
+  }
+}
+
+/* Scroll-triggered Editorial Reveal */
+.reveal-section {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.65s var(--ease-lux), transform 0.65s var(--ease-lux);
+}
+
+.reveal-section.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Respect Reduced Motion Accessibility Preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .reveal-section {
+    opacity: 1;
+    transform: none;
   }
 }

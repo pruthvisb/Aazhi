@@ -4,7 +4,7 @@ import { useStore } from '../context/StoreContext';
 
 export default function QuickViewModal() {
   const { quickViewProduct, setQuickViewProduct, addToCart, toggleWishlist, isInWishlist, navigate } = useStore();
-  const [selectedMetal, setSelectedMetal] = useState('18K Rose Gold');
+  const [selectedMetal, setSelectedMetal] = useState('Gold-Tone Finish');
 
   if (!quickViewProduct) return null;
 
@@ -59,7 +59,7 @@ export default function QuickViewModal() {
             <div className="qv-metal-selection">
               <label>Select Metal Finish:</label>
               <div className="qv-metal-swatches">
-                {['18K Rose Gold', '18K Champagne Gold', '925 Sterling Silver'].map((m) => (
+                {['Gold-Tone Finish', 'Rose Gold-Tone', 'Silver-Tone'].map((m) => (
                   <button
                     key={m}
                     className={`qv-metal-pill ${selectedMetal === m ? 'selected' : ''}`}
@@ -81,7 +81,7 @@ export default function QuickViewModal() {
                 onClick={() => toggleWishlist(quickViewProduct.id)}
                 title="Wishlist"
               >
-                <Heart size={18} fill={isFavorited ? '#4A080F' : 'none'} stroke={isFavorited ? '#4A080F' : '#292323'} />
+                <Heart size={18} fill={isFavorited ? '#052E23' : 'none'} stroke={isFavorited ? '#052E23' : '#14211D'} />
               </button>
             </div>
 
