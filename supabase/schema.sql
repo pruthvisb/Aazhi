@@ -1,5 +1,5 @@
--- PROJECT AAZHI — Supabase PostgreSQL Schema
--- Run this script in your Supabase Dashboard -> SQL Editor
+-- AAZHI — Supabase PostgreSQL Schema
+-- Run this script in your Supabase Dashboard -> SQL Editor (safe to re-run)
 
 create extension if not exists "pgcrypto";
 
@@ -79,13 +79,39 @@ create table if not exists public.wishlist_items (
   unique (user_id, product_id)
 );
 
--- 5. Newsletter & Virtual Mirror Waitlist
+-- 5. Newsletter Subscribers
 create table if not exists public.newsletter_subscribers (
   id uuid primary key default gen_random_uuid(),
   email text unique not null,
-  source text not null default 'footer',
+  source text not null default 'join_the_circle',
   created_at timestamptz not null default now()
 );
+
+-- 6. Coupons / Discounts (Admin-managed)
+create table if not exists public.coupons (
+  id uuid primary key default gen_random_uuid(),
+  code text unique not null,
+  type text not null default 'percent' check (type in ('percent', 'flat')),
+  value numeric(10, 2) not null check (value > 0),
+  min_order numeric(10, 2) not null default 0 check (min_order >= 0),
+  expiry date,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- 7. Top-bar Announcements (Admin-managed)
+create table if not exists public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  text text not null,
+  sort_order integer not null default 0,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- 8. Public Storage Bucket for Product Photography
+insert into storage.buckets (id, name, public)
+values ('product-images', 'product-images', true)
+on conflict (id) do nothing;
 
 -- Enable Row Level Security (RLS)
 alter table public.products enable row level security;
@@ -93,23 +119,133 @@ alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 alter table public.wishlist_items enable row level security;
 alter table public.newsletter_subscribers enable row level security;
+alter table public.coupons enable row level security;
+alter table public.announcements enable row level security;
 
 -- Public can browse products
+drop policy if exists "Public read products" on public.products;
 create policy "Public read products"
   on public.products for select
   using (true);
 
+-- Public can read active coupons & announcements
+drop policy if exists "Public read active coupons" on public.coupons;
+create policy "Public read active coupons"
+  on public.coupons for select
+  using (active = true);
+
+drop policy if exists "Public read active announcements" on public.announcements;
+create policy "Public read active announcements"
+  on public.announcements for select
+  using (active = true);
+
 -- Authenticated users can manage their own wishlist
+drop policy if exists "Users manage own wishlist" on public.wishlist_items;
 create policy "Users manage own wishlist"
   on public.wishlist_items for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+-- Orders: atomic RPC for both guests and signed-in customers
+-- Forces auth.uid(), payment_status='pending', and order_status='Placed'.
+-- NOTE: Once Razorpay/Cashfree is live, move order creation + payment verification
+-- into a server-side API route using SUPABASE_SECRET_KEY.
+drop policy if exists "Customers place orders" on public.orders;
+drop policy if exists "Customers insert order items" on public.order_items;
+
+create or replace function public.create_store_order(
+  p_order jsonb,
+  p_items jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_order_id uuid;
+  v_order_number text;
+  v_item jsonb;
+begin
+  if jsonb_typeof(coalesce(p_items, '[]'::jsonb)) <> 'array'
+     or jsonb_array_length(coalesce(p_items, '[]'::jsonb)) = 0 then
+    raise exception 'Order must contain at least one item.';
+  end if;
+
+  v_order_number := coalesce(
+    nullif(p_order ->> 'order_number', ''),
+    'AAZ-' || floor(10000 + random() * 90000)::text
+  );
+
+  insert into public.orders (
+    order_number,
+    user_id,
+    customer_name,
+    customer_email,
+    customer_phone,
+    shipping_address,
+    subtotal,
+    discount,
+    shipping_fee,
+    total,
+    coupon_code,
+    payment_method,
+    payment_status,
+    order_status,
+    tracking_number
+  ) values (
+    v_order_number,
+    auth.uid(),
+    coalesce(p_order ->> 'customer_name', ''),
+    coalesce(p_order ->> 'customer_email', ''),
+    coalesce(p_order ->> 'customer_phone', ''),
+    coalesce(p_order -> 'shipping_address', '{}'::jsonb),
+    greatest(0, coalesce((p_order ->> 'subtotal')::numeric, 0)),
+    greatest(0, coalesce((p_order ->> 'discount')::numeric, 0)),
+    greatest(0, coalesce((p_order ->> 'shipping_fee')::numeric, 0)),
+    greatest(0, coalesce((p_order ->> 'total')::numeric, 0)),
+    nullif(p_order ->> 'coupon_code', ''),
+    coalesce(p_order ->> 'payment_method', 'UPI'),
+    'pending',
+    'Placed',
+    null
+  )
+  returning id into v_order_id;
+
+  for v_item in select * from jsonb_array_elements(p_items)
+  loop
+    insert into public.order_items (
+      order_id,
+      product_id,
+      product_name,
+      sku,
+      variant,
+      quantity,
+      unit_price
+    ) values (
+      v_order_id,
+      nullif(v_item ->> 'product_id', '')::uuid,
+      coalesce(v_item ->> 'product_name', ''),
+      nullif(v_item ->> 'sku', ''),
+      coalesce(v_item -> 'variant', '{}'::jsonb),
+      greatest(1, coalesce((v_item ->> 'quantity')::integer, 1)),
+      greatest(0, coalesce((v_item ->> 'unit_price')::numeric, 0))
+    );
+  end loop;
+
+  return jsonb_build_object('id', v_order_id, 'order_number', v_order_number);
+end;
+$$;
+
+grant execute on function public.create_store_order(jsonb, jsonb) to anon, authenticated;
+
 -- Authenticated users can read their own orders
+drop policy if exists "Users read own orders" on public.orders;
 create policy "Users read own orders"
   on public.orders for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users read own order items" on public.order_items;
 create policy "Users read own order items"
   on public.order_items for select
   using (exists (
@@ -117,7 +253,8 @@ create policy "Users read own order items"
     where o.id = order_items.order_id and o.user_id = auth.uid()
   ));
 
--- Anyone can join the newsletter / waitlist (insert only)
+-- Anyone can join the newsletter (insert only)
+drop policy if exists "Public insert newsletter" on public.newsletter_subscribers;
 create policy "Public insert newsletter"
   on public.newsletter_subscribers for insert
   with check (true);

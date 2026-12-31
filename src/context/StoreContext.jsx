@@ -2,6 +2,101 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { INITIAL_PRODUCTS, CATEGORIES_DATA, ANNOUNCEMENTS_LIST } from '../data/products';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (val) => typeof val === 'string' && UUID_RE.test(val);
+
+function mapProductFromDb(row) {
+  const gallery = Array.isArray(row.gallery) && row.gallery.length > 0
+    ? row.gallery
+    : [row.primary_image, row.secondary_image].filter(Boolean);
+  const price = Number(row.price) || 0;
+  const originalPrice = row.original_price != null ? Number(row.original_price) : null;
+  const discountPercent = originalPrice && originalPrice > price
+    ? Math.round(((originalPrice - price) / originalPrice) * 100)
+    : 0;
+  const stockQuantity = typeof row.stock_quantity === 'number' ? row.stock_quantity : 0;
+  return {
+    id: row.slug || row.id,
+    dbId: row.id,
+    slug: row.slug || row.id,
+    sku: row.sku || '',
+    name: row.name || '',
+    subtitle: row.subtitle || '',
+    description: row.description || '',
+    category: row.category || 'Necklaces',
+    subCategory: row.sub_category || '',
+    collection: row.collection || 'New Arrivals',
+    price,
+    originalPrice,
+    discountPercent,
+    metal: row.metal || 'Gold-Tone Finish',
+    purity: row.purity || 'Confirm Material',
+    stone: row.stone || '',
+    weight: row.weight || '',
+    dimensions: row.dimensions || '',
+    occasion: row.occasion || '',
+    style: row.style || '',
+    badge: row.badge || '',
+    stockQuantity,
+    inStock: typeof row.in_stock === 'boolean' ? row.in_stock : stockQuantity > 0,
+    primaryImage: row.primary_image || gallery[0] || '/assets/logo.jpg',
+    secondaryImage: row.secondary_image || gallery[1] || row.primary_image || '/assets/logo.jpg',
+    gallery: gallery.length > 0 ? gallery : ['/assets/logo.jpg'],
+    variants: Array.isArray(row.variants) ? row.variants : []
+  };
+}
+
+function mapProductToDb(p) {
+  const baseSlug = (p.slug || p.id || p.name || `aazhi-${Date.now()}`)
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  const slug = baseSlug || `aazhi-${Date.now()}`;
+  const sku = (p.sku || `AZH-${Math.floor(1000 + Math.random() * 9000)}`).trim().toUpperCase();
+  const stockQuantity = typeof p.stockQuantity === 'number'
+    ? Math.max(0, p.stockQuantity)
+    : (p.inStock === false ? 0 : 10);
+  return {
+    slug,
+    sku,
+    name: (p.name || '').trim(),
+    subtitle: p.subtitle || null,
+    description: p.description || null,
+    category: p.category || 'Necklaces',
+    sub_category: p.subCategory || null,
+    collection: p.collection || 'New Arrivals',
+    price: Number(p.price) || 0,
+    original_price: p.originalPrice != null && p.originalPrice !== '' ? Number(p.originalPrice) : null,
+    metal: p.metal || null,
+    purity: p.purity || null,
+    stone: p.stone || null,
+    weight: p.weight || null,
+    dimensions: p.dimensions || null,
+    occasion: p.occasion || null,
+    style: p.style || null,
+    badge: p.badge || null,
+    stock_quantity: stockQuantity,
+    primary_image: p.primaryImage || null,
+    secondary_image: p.secondaryImage || null,
+    gallery: Array.isArray(p.gallery) ? p.gallery : [p.primaryImage, p.secondaryImage].filter(Boolean),
+    variants: Array.isArray(p.variants) ? p.variants : [],
+    updated_at: new Date().toISOString()
+  };
+}
+
+function mapCouponFromDb(row) {
+  return {
+    id: row.id,
+    dbId: row.id,
+    code: row.code,
+    type: row.type,
+    value: Number(row.value) || 0,
+    minOrder: Number(row.min_order) || 0,
+    expiry: row.expiry || '',
+    active: Boolean(row.active)
+  };
+}
+
 function mapSupabaseUser(sbUser) {
   if (!sbUser) return null;
   const meta = sbUser.user_metadata || {};
@@ -139,6 +234,81 @@ export function StoreProvider({ children }) {
     };
   }, []);
 
+  // Fetch products & announcements from Supabase (graceful fallback to defaults if tables not yet created)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let cancelled = false;
+
+    supabase
+      .from('products')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!cancelled && !error && Array.isArray(data) && data.length > 0) {
+          setProducts(data.map(mapProductFromDb));
+        }
+      })
+      .catch(() => {});
+
+    supabase
+      .from('announcements')
+      .select('text')
+      .eq('active', true)
+      .order('sort_order', { ascending: true })
+      .then(({ data, error }) => {
+        if (!cancelled && !error && Array.isArray(data) && data.length > 0) {
+          setAnnouncements(data.map((r) => r.text).filter(Boolean));
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Fetch coupons from Supabase (all for admin, active-only for customers)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let cancelled = false;
+    let query = supabase.from('coupons').select('*').order('created_at', { ascending: false });
+    if (!isAdmin) query = query.eq('active', true);
+
+    query
+      .then(({ data, error }) => {
+        if (!cancelled && !error && Array.isArray(data)) {
+          setCoupons(data.map(mapCouponFromDb));
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin]);
+
+  // Fetch authenticated user's wishlist from Supabase
+  useEffect(() => {
+    if (!user?.id || !isSupabaseConfigured || !supabase) return;
+    let cancelled = false;
+
+    supabase
+      .from('wishlist_items')
+      .select('product_id, products(slug)')
+      .eq('user_id', user.id)
+      .then(({ data, error }) => {
+        if (!cancelled && !error && Array.isArray(data) && data.length > 0) {
+          const ids = data.map((row) => row.products?.slug || row.product_id).filter(Boolean);
+          setWishlist(ids);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
   // Fetch orders from Supabase (all orders for authorized admin; own orders for customers)
   useEffect(() => {
     if (!user?.id) {
@@ -171,6 +341,7 @@ export function StoreProvider({ children }) {
           setOrders([]);
         } else {
           const mapped = data.map((row) => ({
+            dbId: row.id,
             orderId: row.order_number || row.id,
             customer: row.customer_name || '',
             email: row.customer_email || '',
@@ -181,6 +352,7 @@ export function StoreProvider({ children }) {
               year: 'numeric'
             }),
             status: row.order_status || 'Placed',
+            paymentStatus: row.payment_status || 'pending',
             trackingNumber: row.tracking_number || 'Pending Dispatch',
             subtotal: Number(row.subtotal) || 0,
             discount: Number(row.discount) || 0,
@@ -338,8 +510,9 @@ export function StoreProvider({ children }) {
     showToast('Coupon removed.');
   };
 
-  // Wishlist Actions
+  // Wishlist Actions (synced to Supabase when signed in and product exists in DB)
   const toggleWishlist = (productId) => {
+    const removing = wishlist.includes(productId);
     setWishlist((prev) => {
       if (prev.includes(productId)) {
         showToast('Removed from your Private Wishlist.');
@@ -348,96 +521,299 @@ export function StoreProvider({ children }) {
       showToast('Saved to your Private Wishlist.');
       return [...prev, productId];
     });
+
+    if (user?.id && isSupabaseConfigured && supabase) {
+      const target = products.find((p) => p.id === productId);
+      const dbProductId = target?.dbId || (isUuid(productId) ? productId : null);
+      if (dbProductId) {
+        if (removing) {
+          supabase
+            .from('wishlist_items')
+            .delete()
+            .eq('user_id', user.id)
+            .eq('product_id', dbProductId)
+            .then(() => {})
+            .catch(() => {});
+        } else {
+          supabase
+            .from('wishlist_items')
+            .upsert({ user_id: user.id, product_id: dbProductId }, { onConflict: 'user_id,product_id' })
+            .then(() => {})
+            .catch(() => {});
+        }
+      }
+    }
   };
 
   const isInWishlist = (productId) => wishlist.includes(productId);
 
-  // Order Placement
-  const placeOrder = (orderData) => {
-    const newOrder = {
-      orderId: `AAZ-${Math.floor(10000 + Math.random() * 90000)}`,
+  // Storage Image Upload Helper (Admin uploads to Supabase Storage bucket 'product-images')
+  const uploadProductImage = async (file) => {
+    if (!isSupabaseConfigured || !supabase) {
+      return { error: 'Supabase is not configured.' };
+    }
+    const rawExt = (file.name?.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const safeExt = rawExt || 'jpg';
+    const filePath = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
+    const { error } = await supabase.storage
+      .from('product-images')
+      .upload(filePath, file, { cacheControl: '31536000', upsert: false });
+    if (error) return { error: error.message };
+    const { data } = supabase.storage.from('product-images').getPublicUrl(filePath);
+    return { url: data?.publicUrl };
+  };
+
+  // Order Placement (persists to Supabase via create_store_order RPC; payment remains pending until gateway is connected)
+  const placeOrder = async (orderData) => {
+    const orderNumber = `AAZ-${Math.floor(10000 + Math.random() * 90000)}`;
+    const baseOrder = {
+      orderId: orderNumber,
+      customer: orderData.address?.name || user?.name || '',
+      email: orderData.email || user?.email || '',
+      phone: orderData.address?.phone || user?.phone || '',
       date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
       status: 'Placed',
-      trackingNumber: `BLUEDART-${Math.floor(1000000 + Math.random() * 9000000)}`,
+      paymentStatus: 'pending',
+      trackingNumber: 'Pending Dispatch',
       items: [...cart],
       subtotal,
       discount: discountAmount,
       shipping: shippingFee,
       total: orderTotal,
+      couponCode: appliedCoupon || null,
+      persisted: false,
       ...orderData
     };
 
-    setOrders((prev) => [newOrder, ...prev]);
+    if (isSupabaseConfigured && supabase) {
+      const rpcOrder = {
+        order_number: orderNumber,
+        customer_name: baseOrder.customer,
+        customer_email: baseOrder.email,
+        customer_phone: baseOrder.phone,
+        shipping_address: baseOrder.address || {},
+        subtotal: baseOrder.subtotal,
+        discount: baseOrder.discount,
+        shipping_fee: baseOrder.shipping,
+        total: baseOrder.total,
+        coupon_code: baseOrder.couponCode,
+        payment_method: baseOrder.paymentMethod || 'UPI'
+      };
+      const rpcItems = baseOrder.items.map((item) => ({
+        product_id: item.product?.dbId || (isUuid(item.product?.id) ? item.product.id : null),
+        product_name: item.product?.name || 'Aazhi Piece',
+        sku: item.product?.sku || null,
+        variant: item.variant || {},
+        quantity: item.quantity,
+        unit_price: Number(item.product?.price) || 0
+      }));
+
+      const { data, error } = await supabase.rpc('create_store_order', {
+        p_order: rpcOrder,
+        p_items: rpcItems
+      });
+
+      if (!error && data) {
+        baseOrder.dbId = data.id;
+        baseOrder.orderId = data.order_number || orderNumber;
+        baseOrder.persisted = true;
+      } else {
+        console.warn('Order DB save failed:', error?.message);
+        showToast('Order recorded locally. Run updated supabase/schema.sql in Supabase to persist orders.');
+      }
+    }
+
+    setOrders((prev) => [baseOrder, ...prev]);
     clearCart();
-    showToast(`Order #${newOrder.orderId} confirmed successfully!`);
-    return newOrder;
+    setAppliedCoupon(null);
+    if (baseOrder.persisted) {
+      showToast(`Order #${baseOrder.orderId} saved! Payment confirmation pending.`);
+    }
+    return baseOrder;
   };
 
-  const updateOrderStatus = (orderId, newStatus) => {
+  const updateOrderStatus = async (orderId, newStatus) => {
     setOrders((prev) =>
       prev.map((o) => (o.orderId === orderId ? { ...o, status: newStatus } : o))
     );
+    if (isAdmin && isSupabaseConfigured && supabase) {
+      const target = orders.find((o) => o.orderId === orderId);
+      let q = supabase.from('orders').update({ order_status: newStatus, updated_at: new Date().toISOString() });
+      q = target?.dbId ? q.eq('id', target.dbId) : q.eq('order_number', orderId);
+      const { error } = await q;
+      if (error) {
+        showToast(`Status updated locally (Supabase error: ${error.message})`);
+        return;
+      }
+    }
     showToast(`Order #${orderId} status updated to: ${newStatus}`);
   };
 
-  const updateOrderTracking = (orderId, trackingNumber) => {
+  const updateOrderTracking = async (orderId, trackingNumber) => {
     setOrders((prev) =>
       prev.map((o) => (o.orderId === orderId ? { ...o, trackingNumber } : o))
     );
+    if (isAdmin && isSupabaseConfigured && supabase) {
+      const target = orders.find((o) => o.orderId === orderId);
+      let q = supabase.from('orders').update({ tracking_number: trackingNumber, updated_at: new Date().toISOString() });
+      q = target?.dbId ? q.eq('id', target.dbId) : q.eq('order_number', orderId);
+      const { error } = await q;
+      if (error) {
+        showToast(`Tracking updated locally (Supabase error: ${error.message})`);
+        return;
+      }
+    }
     showToast(`Tracking number updated for Order #${orderId}.`);
   };
 
-  const adminAddCoupon = (coupon) => {
+  const adminAddCoupon = async (coupon) => {
     const cleanCode = coupon.code.trim().toUpperCase();
     if (coupons.some((c) => c.code === cleanCode)) {
       showToast(`Coupon "${cleanCode}" already exists.`);
       return;
     }
-    setCoupons((prev) => [
-      { ...coupon, id: `cpn-${Date.now()}`, code: cleanCode, active: true },
-      ...prev
-    ]);
-    showToast(`Coupon "${cleanCode}" created.`);
+    const localCoupon = { ...coupon, id: `cpn-${Date.now()}`, code: cleanCode, active: true };
+
+    if (isAdmin && isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('coupons')
+        .insert({
+          code: cleanCode,
+          type: coupon.type || 'percent',
+          value: Number(coupon.value) || 0,
+          min_order: Number(coupon.minOrder) || 0,
+          expiry: coupon.expiry || null,
+          active: true
+        })
+        .select()
+        .single();
+      if (!error && data) {
+        setCoupons((prev) => [mapCouponFromDb(data), ...prev]);
+        showToast(`Coupon "${cleanCode}" saved to Supabase.`);
+        return;
+      }
+      console.warn('Coupon DB insert failed:', error?.message);
+      showToast(`Coupon saved locally (run schema.sql for DB sync: ${error?.message || 'error'})`);
+    } else {
+      showToast(`Coupon "${cleanCode}" created.`);
+    }
+    setCoupons((prev) => [localCoupon, ...prev]);
   };
 
-  const adminToggleCoupon = (id) => {
-    setCoupons((prev) => prev.map((c) => (c.id === id ? { ...c, active: !c.active } : c)));
+  const adminToggleCoupon = async (id) => {
+    const target = coupons.find((c) => c.id === id);
+    const nextActive = target ? !target.active : true;
+    setCoupons((prev) => prev.map((c) => (c.id === id ? { ...c, active: nextActive } : c)));
+
+    if (isAdmin && isSupabaseConfigured && supabase && isUuid(target?.dbId || id)) {
+      const { error } = await supabase
+        .from('coupons')
+        .update({ active: nextActive })
+        .eq('id', target?.dbId || id);
+      if (error) {
+        showToast(`Coupon toggled locally (Supabase error: ${error.message})`);
+        return;
+      }
+    }
     showToast('Coupon status updated.');
   };
 
-  const adminDeleteCoupon = (id) => {
+  const adminDeleteCoupon = async (id) => {
+    const target = coupons.find((c) => c.id === id);
     setCoupons((prev) => prev.filter((c) => c.id !== id));
+
+    if (isAdmin && isSupabaseConfigured && supabase && isUuid(target?.dbId || id)) {
+      const { error } = await supabase.from('coupons').delete().eq('id', target?.dbId || id);
+      if (error) {
+        showToast(`Coupon removed locally (Supabase error: ${error.message})`);
+        return;
+      }
+    }
     showToast('Coupon deleted.');
   };
 
-  // Admin Actions
-  const adminAddProduct = (newProduct) => {
-    const id = newProduct.id || `aazhi-${newProduct.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${Date.now()}`;
+  // Admin Actions (Products & Announcements synced to Supabase when configured)
+  const adminAddProduct = async (newProduct) => {
+    const slug = newProduct.id || `aazhi-${newProduct.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${Date.now()}`;
     const productToAdd = {
       ...newProduct,
-      id,
-      rating: 5.0,
-      reviewCount: 1,
-      inStock: true
+      id: slug,
+      slug,
+      inStock: typeof newProduct.stockQuantity === 'number' ? newProduct.stockQuantity > 0 : true
     };
+
+    if (isAdmin && isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('products')
+        .insert(mapProductToDb(productToAdd))
+        .select()
+        .single();
+      if (!error && data) {
+        setProducts((prev) => [mapProductFromDb(data), ...prev]);
+        showToast(`Product "${newProduct.name}" saved to Supabase.`);
+        return;
+      }
+      console.warn('Product DB insert failed:', error?.message);
+      showToast(`Product added locally (Supabase error: ${error?.message || 'check schema.sql'})`);
+    } else {
+      showToast(`Product "${newProduct.name}" added to inventory.`);
+    }
     setProducts((prev) => [productToAdd, ...prev]);
-    showToast(`Product "${newProduct.name}" added to inventory.`);
   };
 
-  const adminUpdateProduct = (productId, updatedFields) => {
+  const adminUpdateProduct = async (productId, updatedFields) => {
+    const existing = products.find((p) => p.id === productId);
+    const merged = existing ? { ...existing, ...updatedFields } : { id: productId, ...updatedFields };
     setProducts((prev) =>
-      prev.map((p) => (p.id === productId ? { ...p, ...updatedFields } : p))
+      prev.map((p) => (p.id === productId ? merged : p))
     );
+
+    if (isAdmin && isSupabaseConfigured && supabase) {
+      const dbPayload = mapProductToDb(merged);
+      const { data, error } = existing?.dbId
+        ? await supabase.from('products').update(dbPayload).eq('id', existing.dbId).select().single()
+        : await supabase.from('products').upsert(dbPayload, { onConflict: 'slug' }).select().single();
+      if (!error && data) {
+        const mapped = mapProductFromDb(data);
+        setProducts((prev) => prev.map((p) => (p.id === productId ? mapped : p)));
+        showToast('Product updated in Supabase.');
+        return;
+      }
+      if (error) {
+        showToast(`Updated locally (Supabase error: ${error.message})`);
+        return;
+      }
+    }
     showToast('Product specifications updated successfully.');
   };
 
-  const adminDeleteProduct = (productId) => {
+  const adminDeleteProduct = async (productId) => {
+    const existing = products.find((p) => p.id === productId);
     setProducts((prev) => prev.filter((p) => p.id !== productId));
+
+    if (isAdmin && isSupabaseConfigured && supabase) {
+      let q = supabase.from('products').delete();
+      q = existing?.dbId ? q.eq('id', existing.dbId) : q.eq('slug', productId);
+      const { error } = await q;
+      if (error) {
+        showToast(`Removed locally (Supabase error: ${error.message})`);
+        return;
+      }
+    }
     showToast('Product removed from catalog.');
   };
 
-  const adminUpdateAnnouncements = (newList) => {
+  const adminUpdateAnnouncements = async (newList) => {
     setAnnouncements(newList);
+    if (isAdmin && isSupabaseConfigured && supabase) {
+      const { error: delErr } = await supabase.from('announcements').delete().neq('sort_order', -999999);
+      const rows = newList.map((text, idx) => ({ text, sort_order: idx, active: true }));
+      const { error: insErr } = await supabase.from('announcements').insert(rows);
+      if (delErr || insErr) {
+        showToast(`Announcements updated locally (Supabase error: ${(delErr || insErr).message})`);
+        return;
+      }
+    }
     showToast('Announcement ticker updated.');
   };
 
@@ -676,6 +1052,7 @@ export function StoreProvider({ children }) {
         adminAddCoupon,
         adminToggleCoupon,
         adminDeleteCoupon,
+        uploadProductImage,
 
         // Toast
         toast,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Star, 
   Heart, 
@@ -11,9 +11,7 @@ import {
   Share2, 
   Check, 
   Droplets,
-  ChevronRight,
-  Plus,
-  Minus
+  ChevronRight
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import ProductCard from './ProductCard';
@@ -47,10 +45,29 @@ export default function ProductDetailPage() {
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedMetal, setSelectedMetal] = useState(product.metal || 'Gold-Tone Finish');
   const [selectedSize, setSelectedSize] = useState(sizeOptions[0]);
-  const [quantity, setQuantity] = useState(1);
   const [pincode, setPincode] = useState('');
   const [pincodeStatus, setPincodeStatus] = useState(null); // null | { available: boolean, message: string }
   const [activeTab, setActiveTab] = useState('details'); // 'details' | 'specs' | 'care' | 'shipping'
+  const [showStickyBar, setShowStickyBar] = useState(true);
+  const detailsSectionRef = useRef(null);
+
+  useEffect(() => {
+    const updateStickyVisibility = () => {
+      const el = detailsSectionRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const hideThreshold = window.innerHeight - 130;
+      setShowStickyBar(rect.bottom > hideThreshold);
+    };
+
+    updateStickyVisibility();
+    window.addEventListener('scroll', updateStickyVisibility, { passive: true });
+    window.addEventListener('resize', updateStickyVisibility);
+    return () => {
+      window.removeEventListener('scroll', updateStickyVisibility);
+      window.removeEventListener('resize', updateStickyVisibility);
+    };
+  }, [product.id]);
 
   const isFavorited = isInWishlist(product.id);
   const gallery = product.gallery && product.gallery.length > 0 ? product.gallery : [product.primaryImage];
@@ -72,11 +89,11 @@ export default function ProductDetailPage() {
   };
 
   const handleAddToCart = () => {
-    addToCart(product, quantity, { metal: selectedMetal, size: selectedSize });
+    addToCart(product, 1, { metal: selectedMetal, size: selectedSize });
   };
 
   const handleBuyNow = () => {
-    addToCart(product, quantity, { metal: selectedMetal, size: selectedSize });
+    addToCart(product, 1, { metal: selectedMetal, size: selectedSize });
     navigate('checkout');
   };
 
@@ -112,7 +129,7 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      <div className="container-lux pdp-main-grid">
+      <div className="container-lux pdp-main-grid" ref={detailsSectionRef}>
         {/* Left Column: Product Image Gallery */}
         <div className="pdp-gallery-col">
           <div className="pdp-thumbnails-list">
@@ -222,18 +239,8 @@ export default function ProductDetailPage() {
             </div>
           </div>
 
-          {/* Quantity & CTA Buttons */}
+          {/* Purchase Actions (Add to Cart & Buy Now hidden on mobile; shown in sticky bar) */}
           <div className="pdp-purchase-actions-block">
-            <div className="quantity-counter-box">
-              <button onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">
-                <Minus size={14} />
-              </button>
-              <span>{quantity}</span>
-              <button onClick={() => setQuantity((q) => q + 1)} aria-label="Increase quantity">
-                <Plus size={14} />
-              </button>
-            </div>
-
             <button className="btn-pdp-add-bag" onClick={handleAddToCart}>
               <ShoppingBag size={18} /> ADD TO CART
             </button>
@@ -260,7 +267,7 @@ export default function ProductDetailPage() {
           <div className="pdp-pincode-card">
             <div className="pincode-title-row">
               <MapPin size={16} className="pin-icon" />
-              <span>Check Delivery &amp; COD Availability:</span>
+              <span>Check Delivery Availability:</span>
             </div>
             <form className="pincode-input-row" onSubmit={handlePincodeCheck}>
               <input
@@ -423,8 +430,11 @@ export default function ProductDetailPage() {
           </div>
         </section>
       )}
-      {/* Sticky Mobile Purchase Bar (visible <= 768px) */}
-      <div className="mobile-sticky-pdp-bar">
+      {/* Sticky Mobile Purchase Bar (visible <= 768px while viewing product details) */}
+      <div
+        className={`mobile-sticky-pdp-bar ${!showStickyBar ? 'is-hidden' : ''}`}
+        aria-hidden={!showStickyBar}
+      >
         <div className="msp-price">
           <span>Price</span>
           <strong>₹{product.price.toLocaleString('en-IN')}</strong>

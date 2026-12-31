@@ -7,9 +7,10 @@ import {
   Truck, 
   CreditCard, 
   QrCode, 
-  Banknote,
   Sparkles,
-  ShoppingBag
+  ShoppingBag,
+  Plus,
+  Minus
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
@@ -21,6 +22,7 @@ export default function CheckoutPage() {
     shippingFee,
     orderTotal,
     appliedCoupon,
+    updateQuantity,
     placeOrder,
     navigate,
     user,
@@ -37,7 +39,7 @@ export default function CheckoutPage() {
     pincode: user?.addresses?.[0]?.pincode || ''
   });
 
-  const [paymentMethod, setPaymentMethod] = useState('upi'); // 'upi' | 'card' | 'cod'
+  const [paymentMethod, setPaymentMethod] = useState('upi'); // 'upi' | 'card'
   const [confirmedOrder, setConfirmedOrder] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -59,7 +61,7 @@ export default function CheckoutPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleCompleteOrder = (e) => {
+  const handleCompleteOrder = async (e) => {
     e.preventDefault();
     if (!formData.fullName || !formData.email || !formData.phone || !formData.addressLine || !formData.pincode) {
       showToast('Please complete all required delivery fields.');
@@ -67,8 +69,9 @@ export default function CheckoutPage() {
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      const order = placeOrder({
+    try {
+      const order = await placeOrder({
+        email: formData.email,
         address: {
           name: formData.fullName,
           addressLine: formData.addressLine,
@@ -77,11 +80,12 @@ export default function CheckoutPage() {
           pincode: formData.pincode,
           phone: formData.phone
         },
-        paymentMethod: paymentMethod === 'upi' ? 'UPI (Instant QR / PhonePe / GPay)' : paymentMethod === 'card' ? 'Credit / Debit Card' : 'Cash on Delivery (COD)'
+        paymentMethod: paymentMethod === 'upi' ? 'UPI (GPay / PhonePe / Paytm)' : 'Credit / Debit Card'
       });
       setConfirmedOrder(order);
+    } finally {
       setIsSubmitting(false);
-    }, 1200);
+    }
   };
 
   // Order Success Screen
@@ -94,9 +98,9 @@ export default function CheckoutPage() {
           </div>
 
           <span className="confirmation-kicker">AAZHI ORDER</span>
-          <h1 className="confirmation-title">Order Confirmed</h1>
+          <h1 className="confirmation-title">Order Received</h1>
           <p className="confirmation-subtitle">
-            Thank you, {confirmedOrder.address.name}. Your atelier order has been placed with reverence.
+            Thank you, {confirmedOrder.address.name}. Your order has been recorded with payment status pending until our payment gateway is enabled.
           </p>
 
           <div className="order-receipt-summary-box">
@@ -114,8 +118,8 @@ export default function CheckoutPage() {
                 <span className="receipt-val">{confirmedOrder.paymentMethod}</span>
               </div>
               <div>
-                <span className="receipt-label">Estimated Delivery</span>
-                <span className="receipt-val">3-4 Business Days</span>
+                <span className="receipt-label">Dispatch Time</span>
+                <span className="receipt-val">1–3 Business Days</span>
               </div>
             </div>
 
@@ -365,6 +369,23 @@ export default function CheckoutPage() {
                     <div className="summary-item-meta">
                       <h5>{item.product.name}</h5>
                       <span className="summary-item-metal">{item.variant?.metal || item.product.metal}</span>
+                      <div className="checkout-qty-stepper" aria-label={`Quantity for ${item.product.name}`}>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.cartItemId, -1)}
+                          aria-label="Decrease quantity"
+                        >
+                          <Minus size={12} />
+                        </button>
+                        <span>{item.quantity}</span>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.cartItemId, 1)}
+                          aria-label="Increase quantity"
+                        >
+                          <Plus size={12} />
+                        </button>
+                      </div>
                     </div>
                     <span className="summary-item-price">
                       ₹{(item.product.price * item.quantity).toLocaleString('en-IN')}

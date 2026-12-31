@@ -75,6 +75,7 @@ export default function AdminDashboard() {
     adminDeleteCoupon,
     updateOrderStatus,
     updateOrderTracking,
+    uploadProductImage,
     navigate,
     showToast
   } = useStore();
@@ -310,16 +311,26 @@ export default function AdminDashboard() {
     setIsProductModalOpen(true);
   };
 
-  const handleImageFileUpload = (field, file) => {
+  const handleImageFileUpload = async (field, file) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       showToast('Please select a valid image file.');
       return;
     }
+
+    showToast('Uploading image to Supabase Storage...');
+    const { url, error } = await uploadProductImage(file);
+    if (url) {
+      setProductForm((prev) => ({ ...prev, [field]: url }));
+      showToast('Image uploaded to Supabase Storage.');
+      return;
+    }
+
+    console.warn('Supabase Storage upload failed:', error);
     const reader = new FileReader();
     reader.onload = () => {
       setProductForm((prev) => ({ ...prev, [field]: String(reader.result) }));
-      showToast('Image loaded for preview. Connect Cloudinary/S3 for permanent CDN hosting.');
+      showToast(`Preview loaded locally. Run schema.sql & admin_rls.sql to enable Storage (${error || 'bucket missing'}).`);
     };
     reader.readAsDataURL(file);
   };
