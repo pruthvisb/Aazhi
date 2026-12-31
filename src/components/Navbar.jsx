@@ -403,7 +403,7 @@ export default function Navbar({ onReplayIntro }) {
                 <ShieldCheck size={16} /> Anti-Tarnish &amp; Artificial Flower Accessories
               </div>
               <p className="mobile-phone-link">
-                <Phone size={14} /> Client Care: +91 98401 23456
+                <Phone size={14} /> Client Care: +91 75609 19639
               </p>
             </div>
           </aside>

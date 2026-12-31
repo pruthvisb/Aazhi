@@ -428,15 +428,18 @@
   backdrop-filter: blur(4px);
   z-index: 10000;
   display: flex;
+  justify-content: flex-start;
 }
 
 .mobile-drawer-panel {
   width: 85%;
   max-width: 360px;
   height: 100%;
+  margin-right: auto;
   background: var(--color-white-warm);
   display: flex;
   flex-direction: column;
+  text-align: left;
   box-shadow: var(--shadow-lux-lg);
   animation: slideDrawer 0.3s ease;
 }
@@ -500,6 +503,7 @@
   padding: 14px 0;
   font-size: 0.88rem;
   color: var(--color-text-main);
+  text-align: left;
   border-bottom: 1px solid rgba(0, 0, 0, 0.04);
 }
 
@@ -8291,48 +8295,64 @@
   }
 
   .main-navbar {
-    padding: 10px 14px !important;
+    padding: 10px 10px !important;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .navbar-container {
-    gap: 10px;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .mobile-toggle-btn {
-    min-width: 40px;
-    min-height: 40px;
+    min-width: 34px;
+    width: 34px;
+    min-height: 34px;
+    height: 34px;
+    padding: 4px;
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
   }
 
   .brand-left-lockup {
-    gap: 9px;
+    gap: 7px;
+    min-width: 0;
+    flex-shrink: 1;
     margin-right: auto;
   }
 
   .navbar-emerald-badge {
-    width: 36px;
-    height: 36px;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
   }
 
   .brand-main-name {
-    font-size: 1.08rem;
-    letter-spacing: 0.22em;
+    font-size: 0.98rem;
+    letter-spacing: 0.16em;
+    white-space: nowrap;
   }
 
   .brand-tagline-motto {
-    font-size: 0.44rem;
-    letter-spacing: 0.16em;
+    font-size: 0.42rem;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
   }
 
   .navbar-utilities-right {
-    gap: 4px;
+    gap: 2px;
+    flex-shrink: 0;
   }
 
   .utility-icon-btn {
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
+    padding: 4px;
   }
 
   /* Hero Phone Framing */
@@ -9423,4 +9443,10 @@
   cursor: not-allowed;
   transform: none !important;
   box-shadow: none !important;
+}
+
+@media (max-width: 480px) {
+  .brand-tagline-motto {
+    display: none;
+  }
 }
