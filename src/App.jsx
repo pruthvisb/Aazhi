@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import CinematicIntro from './components/CinematicIntro';
 import Navbar from './components/Navbar';
@@ -126,6 +127,7 @@ export default function App() {
     <StoreProvider>
       <AppContent />
       <Analytics />
+      <SpeedInsights />
     </StoreProvider>
   );
 }
