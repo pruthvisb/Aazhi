@@ -23,6 +23,8 @@ export default function CheckoutPage() {
     orderTotal,
     appliedCoupon,
     updateQuantity,
+    getProductStock,
+    getProductQtyInCart,
     placeOrder,
     navigate,
     user,
@@ -82,7 +84,9 @@ export default function CheckoutPage() {
         },
         paymentMethod: paymentMethod === 'upi' ? 'UPI (GPay / PhonePe / Paytm)' : 'Credit / Debit Card'
       });
-      setConfirmedOrder(order);
+      if (order && !order.error) {
+        setConfirmedOrder(order);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -360,7 +364,11 @@ export default function CheckoutPage() {
               <h3>Order Summary ({cart.length} Pieces)</h3>
 
               <div className="summary-items-scroll">
-                {cart.map((item) => (
+                {cart.map((item) => {
+                  const maxStock = getProductStock(item.product);
+                  const totalSkuInCart = getProductQtyInCart(item.product.id);
+                  const atMaxStock = maxStock !== null && totalSkuInCart >= maxStock;
+                  return (
                   <div key={item.cartItemId} className="summary-item-row">
                     <div className="summary-item-thumb">
                       <img src={item.product.primaryImage} alt={item.product.name} />
@@ -380,18 +388,26 @@ export default function CheckoutPage() {
                         <span>{item.quantity}</span>
                         <button
                           type="button"
+                          disabled={atMaxStock}
                           onClick={() => updateQuantity(item.cartItemId, 1)}
                           aria-label="Increase quantity"
+                          title={atMaxStock ? `Only ${maxStock} available in stock` : 'Increase quantity'}
                         >
                           <Plus size={12} />
                         </button>
                       </div>
+                      {maxStock !== null && (
+                        <span className={`stock-limit-note ${atMaxStock ? 'maxed' : ''}`}>
+                          {atMaxStock ? `Max available (${maxStock} in stock)` : `${maxStock} available`}
+                        </span>
+                      )}
                     </div>
                     <span className="summary-item-price">
                       ₹{(item.product.price * item.quantity).toLocaleString('en-IN')}
                     </span>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="summary-totals-table">

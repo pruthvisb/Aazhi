@@ -166,6 +166,10 @@ declare
   v_order_id uuid;
   v_order_number text;
   v_item jsonb;
+  v_product_id uuid;
+  v_qty integer;
+  v_current_stock integer;
+  v_product_name text;
 begin
   if jsonb_typeof(coalesce(p_items, '[]'::jsonb)) <> 'array'
      or jsonb_array_length(coalesce(p_items, '[]'::jsonb)) = 0 then
@@ -214,6 +218,29 @@ begin
 
   for v_item in select * from jsonb_array_elements(p_items)
   loop
+    v_product_id := nullif(v_item ->> 'product_id', '')::uuid;
+    v_qty := greatest(1, coalesce((v_item ->> 'quantity')::integer, 1));
+
+    -- Enforce & decrement stock atomically with row lock (rolls back entire order if insufficient)
+    if v_product_id is not null then
+      select stock_quantity, name
+        into v_current_stock, v_product_name
+        from public.products
+        where id = v_product_id
+        for update;
+
+      if found then
+        if v_current_stock < v_qty then
+          raise exception 'Only % left in stock for %.', v_current_stock, v_product_name;
+        end if;
+
+        update public.products
+           set stock_quantity = stock_quantity - v_qty,
+               updated_at = now()
+         where id = v_product_id;
+      end if;
+    end if;
+
     insert into public.order_items (
       order_id,
       product_id,
@@ -224,11 +251,11 @@ begin
       unit_price
     ) values (
       v_order_id,
-      nullif(v_item ->> 'product_id', '')::uuid,
+      v_product_id,
       coalesce(v_item ->> 'product_name', ''),
       nullif(v_item ->> 'sku', ''),
       coalesce(v_item -> 'variant', '{}'::jsonb),
-      greatest(1, coalesce((v_item ->> 'quantity')::integer, 1)),
+      v_qty,
       greatest(0, coalesce((v_item ->> 'unit_price')::numeric, 0))
     );
   end loop;

@@ -121,7 +121,7 @@ export default function AdminDashboard() {
   );
   const inStockCount = products.filter((p) => p.inStock).length;
   const lowStockProducts = products.filter((p) => {
-    const qty = typeof p.stockQuantity === 'number' ? p.stockQuantity : (p.inStock ? 5 : 0);
+    const qty = typeof p.stockQuantity === 'number' ? p.stockQuantity : (p.inStock ? 10 : 0);
     return qty <= 3;
   });
 
@@ -614,7 +614,13 @@ export default function AdminDashboard() {
                     <td>
                       <button
                         className={`stock-toggle-btn ${p.inStock ? 'instock' : 'outofstock'}`}
-                        onClick={() => adminUpdateProduct(p.id, { inStock: !p.inStock })}
+                        onClick={() => {
+                          const nextInStock = !p.inStock;
+                          const nextQty = nextInStock
+                            ? (typeof p.stockQuantity === 'number' && p.stockQuantity > 0 ? p.stockQuantity : 1)
+                            : 0;
+                          adminUpdateProduct(p.id, { inStock: nextInStock, stockQuantity: nextQty });
+                        }}
                       >
                         {p.inStock ? 'In Stock' : 'Out of Stock'}
                       </button>
@@ -654,7 +660,7 @@ export default function AdminDashboard() {
               </thead>
               <tbody>
                 {products.map((p) => {
-                  const qty = typeof p.stockQuantity === 'number' ? p.stockQuantity : (p.inStock ? 5 : 0);
+                  const qty = typeof p.stockQuantity === 'number' ? p.stockQuantity : (p.inStock ? 10 : 0);
                   const state = qty === 0 ? 'out' : qty <= 3 ? 'low' : 'ok';
                   return (
                     <tr key={p.id}>
@@ -992,13 +998,14 @@ export default function AdminDashboard() {
               </div>
               <div className="form-row-2">
                 <div className="form-field-group">
-                  <label>Stock Quantity</label>
+                  <label>Stock Quantity (Max Orderable)</label>
                   <input
                     type="number"
                     min={0}
                     value={productForm.stockQuantity}
                     onChange={(e) => setProductForm({ ...productForm, stockQuantity: e.target.value })}
                   />
+                  <small className="admin-field-hint">Customers can only order up to this quantity (0 = Out of Stock).</small>
                 </div>
                 <div className="form-field-group">
                   <label>Material / Finish</label>

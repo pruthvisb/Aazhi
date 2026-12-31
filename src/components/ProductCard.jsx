@@ -4,10 +4,12 @@ import { useStore } from '../context/StoreContext';
 import { TiltCard3D } from './ScrollScene3D';
 
 export default function ProductCard({ product }) {
-  const { navigate, addToCart, toggleWishlist, isInWishlist, setQuickViewProduct } = useStore();
+  const { navigate, addToCart, getProductStock, toggleWishlist, isInWishlist, setQuickViewProduct } = useStore();
   const [isHovered, setIsHovered] = useState(false);
 
   const isFavorited = isInWishlist(product.id);
+  const stockQty = getProductStock(product);
+  const isOutOfStock = stockQty === 0 || product.inStock === false;
 
   const handleCardClick = () => {
     navigate('product-detail', product.id);
@@ -86,7 +88,9 @@ export default function ProductCard({ product }) {
               <span className="review-num">({product.reviewCount})</span>
             </div>
           ) : (
-            <span className="review-num">{product.inStock ? 'In Stock' : 'Out of Stock'}</span>
+            <span className="review-num">
+              {isOutOfStock ? 'Out of Stock' : stockQty !== null && stockQty <= 5 ? `Only ${stockQty} left` : 'In Stock'}
+            </span>
           )}
         </div>
 
@@ -104,10 +108,11 @@ export default function ProductCard({ product }) {
           <button
             className="card-add-to-bag-btn"
             onClick={handleAddToCart}
-            aria-label="Add to Shopping Bag"
-            title="Add to Shopping Bag"
+            disabled={isOutOfStock}
+            aria-label={isOutOfStock ? 'Out of Stock' : 'Add to Shopping Bag'}
+            title={isOutOfStock ? 'Out of Stock' : 'Add to Shopping Bag'}
           >
-            <ShoppingBag size={14} /> Add
+            <ShoppingBag size={14} /> {isOutOfStock ? 'Sold Out' : 'Add'}
           </button>
         </div>
       </div>

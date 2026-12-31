@@ -23,6 +23,8 @@ export default function CartDrawer() {
     orderTotal,
     removeFromCart,
     updateQuantity,
+    getProductStock,
+    getProductQtyInCart,
     applyCoupon,
     removeCoupon,
     isCartOpen,
@@ -77,7 +79,11 @@ export default function CartDrawer() {
         <div className="cart-items-scroll-viewport">
           {cart.length > 0 ? (
             <div className="cart-items-list">
-              {cart.map((item) => (
+              {cart.map((item) => {
+                const maxStock = getProductStock(item.product);
+                const totalSkuInCart = getProductQtyInCart(item.product.id);
+                const atMaxStock = maxStock !== null && totalSkuInCart >= maxStock;
+                return (
                 <div key={item.cartItemId} className="cart-item-card">
                   <div className="cart-item-thumb" onClick={() => { setIsCartOpen(false); navigate('product-detail', item.product.id); }}>
                     <img src={item.product.primaryImage} alt={item.product.name} />
@@ -112,8 +118,10 @@ export default function CartDrawer() {
                         </button>
                         <span>{item.quantity}</span>
                         <button
+                          disabled={atMaxStock}
                           onClick={() => updateQuantity(item.cartItemId, 1)}
                           aria-label="Increase quantity"
+                          title={atMaxStock ? `Only ${maxStock} available in stock` : 'Increase quantity'}
                         >
                           <Plus size={12} />
                         </button>
@@ -130,9 +138,15 @@ export default function CartDrawer() {
                         )}
                       </div>
                     </div>
+                    {maxStock !== null && (
+                      <span className={`stock-limit-note ${atMaxStock ? 'maxed' : ''}`}>
+                        {atMaxStock ? `Max available (${maxStock} in stock)` : `${maxStock} available in stock`}
+                      </span>
+                    )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="empty-cart-state">

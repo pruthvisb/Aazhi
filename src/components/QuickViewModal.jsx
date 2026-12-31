@@ -3,12 +3,14 @@ import { X, Star, ShoppingBag, Sparkles, Heart } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 export default function QuickViewModal() {
-  const { quickViewProduct, setQuickViewProduct, addToCart, toggleWishlist, isInWishlist, navigate } = useStore();
+  const { quickViewProduct, setQuickViewProduct, addToCart, getProductStock, toggleWishlist, isInWishlist, navigate } = useStore();
   const [selectedMetal, setSelectedMetal] = useState('Gold-Tone Finish');
 
   if (!quickViewProduct) return null;
 
   const isFavorited = isInWishlist(quickViewProduct.id);
+  const stockQty = getProductStock(quickViewProduct);
+  const isOutOfStock = stockQty === 0 || quickViewProduct.inStock === false;
 
   const handleAddToCart = () => {
     addToCart(quickViewProduct, 1, { metal: selectedMetal });
@@ -72,8 +74,8 @@ export default function QuickViewModal() {
             </div>
 
             <div className="qv-action-buttons">
-              <button className="btn-qv-add-bag" onClick={handleAddToCart}>
-                <ShoppingBag size={16} /> Add to Bag
+              <button className="btn-qv-add-bag" onClick={handleAddToCart} disabled={isOutOfStock}>
+                <ShoppingBag size={16} /> {isOutOfStock ? 'Out of Stock' : 'Add to Bag'}
               </button>
 
               <button

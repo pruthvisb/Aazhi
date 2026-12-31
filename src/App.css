@@ -9362,3 +9362,65 @@
     font-size: 1.55rem;
   }
 }
+
+/* ==========================================================================
+   STOCK QUANTITY LIMIT INDICATORS & DISABLED BUTTON STATES
+   ========================================================================== */
+.pdp-stock-pill {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pdp-stock-pill.in {
+  background: #E8F5EE;
+  color: #0B5D3B;
+}
+
+.pdp-stock-pill.low {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.pdp-stock-pill.out {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.stock-limit-note {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.7rem;
+  color: #556660;
+}
+
+.stock-limit-note.maxed {
+  color: #92400E;
+  font-weight: 600;
+}
+
+.admin-field-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: #556660;
+}
+
+.card-add-to-bag-btn:disabled,
+.btn-pdp-add-bag:disabled,
+.btn-pdp-buy-now:disabled,
+.btn-qv-add-bag:disabled,
+.msp-add:disabled,
+.msp-buy:disabled,
+.checkout-qty-stepper button:disabled,
+.item-qty-stepper button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}

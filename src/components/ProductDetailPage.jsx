@@ -21,6 +21,7 @@ export default function ProductDetailPage() {
     selectedProductId, 
     products, 
     addToCart, 
+    getProductStock,
     toggleWishlist, 
     isInWishlist, 
     navigate, 
@@ -71,6 +72,8 @@ export default function ProductDetailPage() {
 
   const isFavorited = isInWishlist(product.id);
   const gallery = product.gallery && product.gallery.length > 0 ? product.gallery : [product.primaryImage];
+  const stockQty = getProductStock(product);
+  const isOutOfStock = stockQty === 0 || product.inStock === false;
 
   const handlePincodeCheck = (e) => {
     e.preventDefault();
@@ -89,12 +92,14 @@ export default function ProductDetailPage() {
   };
 
   const handleAddToCart = () => {
+    if (isOutOfStock) return;
     addToCart(product, 1, { metal: selectedMetal, size: selectedSize });
   };
 
   const handleBuyNow = () => {
-    addToCart(product, 1, { metal: selectedMetal, size: selectedSize });
-    navigate('checkout');
+    if (isOutOfStock) return;
+    const added = addToCart(product, 1, { metal: selectedMetal, size: selectedSize });
+    if (added !== false) navigate('checkout');
   };
 
   const handleShare = () => {
@@ -198,6 +203,13 @@ export default function ProductDetailPage() {
               )}
             </div>
             <span className="pdp-tax-note">Inclusive of all taxes &bull; Complimentary Insured Pan-India Express</span>
+            {isOutOfStock ? (
+              <p className="pdp-stock-pill out">Out of Stock</p>
+            ) : stockQty !== null ? (
+              <p className={`pdp-stock-pill ${stockQty <= 5 ? 'low' : 'in'}`}>
+                {stockQty <= 5 ? `Only ${stockQty} left in stock` : `${stockQty} available in stock`}
+              </p>
+            ) : null}
           </div>
 
           {/* Metal Finish Selector */}
@@ -241,11 +253,11 @@ export default function ProductDetailPage() {
 
           {/* Purchase Actions (Add to Cart & Buy Now hidden on mobile; shown in sticky bar) */}
           <div className="pdp-purchase-actions-block">
-            <button className="btn-pdp-add-bag" onClick={handleAddToCart}>
-              <ShoppingBag size={18} /> ADD TO CART
+            <button className="btn-pdp-add-bag" onClick={handleAddToCart} disabled={isOutOfStock}>
+              <ShoppingBag size={18} /> {isOutOfStock ? 'OUT OF STOCK' : 'ADD TO CART'}
             </button>
 
-            <button className="btn-pdp-buy-now" onClick={handleBuyNow}>
+            <button className="btn-pdp-buy-now" onClick={handleBuyNow} disabled={isOutOfStock}>
               BUY NOW
             </button>
 
@@ -439,10 +451,10 @@ export default function ProductDetailPage() {
           <span>Price</span>
           <strong>₹{product.price.toLocaleString('en-IN')}</strong>
         </div>
-        <button type="button" className="msp-add" onClick={handleAddToCart}>
-          <ShoppingBag size={16} /> Add to Cart
+        <button type="button" className="msp-add" onClick={handleAddToCart} disabled={isOutOfStock}>
+          <ShoppingBag size={16} /> {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
         </button>
-        <button type="button" className="msp-buy" onClick={handleBuyNow}>
+        <button type="button" className="msp-buy" onClick={handleBuyNow} disabled={isOutOfStock}>
           Buy Now
         </button>
       </div>

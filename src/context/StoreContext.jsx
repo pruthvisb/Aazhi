@@ -439,29 +439,72 @@ export function StoreProvider({ children }) {
   }
   const orderTotal = Math.max(0, subtotal - discountAmount + shippingFee);
 
-  // Cart Actions
+  // Stock Helpers (enforces admin-configured stockQuantity across cart & checkout)
+  const getProductStock = (productOrId) => {
+    const id = typeof productOrId === 'string' ? productOrId : productOrId?.id;
+    const live = products.find((p) => p.id === id) || (typeof productOrId === 'object' ? productOrId : null);
+    if (!live) return 0;
+    if (typeof live.stockQuantity === 'number' && !Number.isNaN(live.stockQuantity)) {
+      return Math.max(0, live.stockQuantity);
+    }
+    if (live.inStock === false) return 0;
+    return null; // Admin has not set an explicit quantity cap yet
+  };
+
+  const getProductQtyInCart = (productId) =>
+    cart
+      .filter((item) => item.product.id === productId)
+      .reduce((sum, item) => sum + item.quantity, 0);
+
+  // Cart Actions (strictly clamped to admin stockQuantity)
   const addToCart = (product, quantity = 1, variant = { metal: 'Gold-Tone Finish' }) => {
+    const liveProduct = products.find((p) => p.id === product.id) || product;
+    const maxStock = getProductStock(liveProduct);
+    const qtyInCart = getProductQtyInCart(liveProduct.id);
+
+    if (maxStock === 0) {
+      showToast(`Sorry, ${liveProduct.name} is currently out of stock.`);
+      return false;
+    }
+
+    let qtyToAdd = quantity;
+    if (maxStock !== null && qtyInCart + quantity > maxStock) {
+      const remaining = maxStock - qtyInCart;
+      if (remaining <= 0) {
+        showToast(`Only ${maxStock} in stock for ${liveProduct.name} — maximum quantity is already in your bag.`);
+        return false;
+      }
+      qtyToAdd = remaining;
+      showToast(`Added the last ${remaining} available (${maxStock} in stock).`);
+    } else {
+      showToast(`Added ${liveProduct.name} to your Shopping Bag.`);
+    }
+
     setCart((prev) => {
       const existingIdx = prev.findIndex(
-        (item) => item.product.id === product.id && item.variant?.metal === variant?.metal
+        (item) => item.product.id === liveProduct.id && item.variant?.metal === variant?.metal
       );
       if (existingIdx > -1) {
         const next = [...prev];
-        next[existingIdx].quantity += quantity;
+        next[existingIdx] = {
+          ...next[existingIdx],
+          product: liveProduct,
+          quantity: next[existingIdx].quantity + qtyToAdd
+        };
         return next;
       }
       return [
         ...prev,
         {
           cartItemId: `item-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-          product,
-          quantity,
+          product: liveProduct,
+          quantity: qtyToAdd,
           variant
         }
       ];
     });
-    showToast(`Added ${product.name} to your Shopping Bag.`);
     setIsCartOpen(true);
+    return true;
   };
 
   const removeFromCart = (cartItemId) => {
@@ -470,6 +513,18 @@ export function StoreProvider({ children }) {
   };
 
   const updateQuantity = (cartItemId, delta) => {
+    const targetItem = cart.find((item) => item.cartItemId === cartItemId);
+    if (!targetItem) return;
+
+    if (delta > 0) {
+      const maxStock = getProductStock(targetItem.product.id);
+      const totalForSku = getProductQtyInCart(targetItem.product.id);
+      if (maxStock !== null && totalForSku + delta > maxStock) {
+        showToast(`Only ${maxStock} available in stock for ${targetItem.product.name}.`);
+        return;
+      }
+    }
+
     setCart((prev) =>
       prev
         .map((item) => {
@@ -563,8 +618,30 @@ export function StoreProvider({ children }) {
     return { url: data?.publicUrl };
   };
 
-  // Order Placement (persists to Supabase via create_store_order RPC; payment remains pending until gateway is connected)
+  // Order Placement (validates & decrements stock; persists to Supabase via create_store_order RPC)
   const placeOrder = async (orderData) => {
+    // 1. Validate live stock quantities per SKU before placing order
+    const qtyByProductId = {};
+    for (const item of cart) {
+      const pid = item.product.id;
+      qtyByProductId[pid] = (qtyByProductId[pid] || 0) + item.quantity;
+    }
+    for (const [pid, requestedQty] of Object.entries(qtyByProductId)) {
+      const liveProduct = products.find((p) => p.id === pid);
+      if (!liveProduct) continue;
+      const maxStock = getProductStock(liveProduct);
+      if (maxStock === 0) {
+        const msg = `${liveProduct.name} is out of stock. Please remove it from your order.`;
+        showToast(msg);
+        return { error: msg };
+      }
+      if (maxStock !== null && requestedQty > maxStock) {
+        const msg = `Only ${maxStock} left in stock for ${liveProduct.name}. Please reduce the quantity in Checkout.`;
+        showToast(msg);
+        return { error: msg };
+      }
+    }
+
     const orderNumber = `AAZ-${Math.floor(10000 + Math.random() * 90000)}`;
     const baseOrder = {
       orderId: orderNumber,
@@ -617,11 +694,35 @@ export function StoreProvider({ children }) {
         baseOrder.dbId = data.id;
         baseOrder.orderId = data.order_number || orderNumber;
         baseOrder.persisted = true;
+      } else if (error?.message && /left in stock/i.test(error.message)) {
+        showToast(error.message);
+        // Refresh live products so UI reflects accurate remaining stock
+        supabase
+          .from('products')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .then(({ data: pData, error: pErr }) => {
+            if (!pErr && Array.isArray(pData) && pData.length > 0) {
+              setProducts(pData.map(mapProductFromDb));
+            }
+          })
+          .catch(() => {});
+        return { error: error.message };
       } else {
         console.warn('Order DB save failed:', error?.message);
         showToast('Order recorded locally. Run updated supabase/schema.sql in Supabase to persist orders.');
       }
     }
+
+    // 2. Decrement local stock counts for items that have an explicit stockQuantity
+    setProducts((prev) =>
+      prev.map((p) => {
+        const ordered = qtyByProductId[p.id];
+        if (!ordered || typeof p.stockQuantity !== 'number') return p;
+        const nextQty = Math.max(0, p.stockQuantity - ordered);
+        return { ...p, stockQuantity: nextQty, inStock: nextQty > 0 };
+      })
+    );
 
     setOrders((prev) => [baseOrder, ...prev]);
     clearCart();
@@ -1001,6 +1102,8 @@ export function StoreProvider({ children }) {
         // Cart
         cart,
         cartCount,
+        getProductStock,
+        getProductQtyInCart,
         subtotal,
         freeShippingThreshold,
         amountToFreeShipping,
