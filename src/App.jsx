@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import CinematicIntro from './components/CinematicIntro';
 import Navbar from './components/Navbar';
@@ -124,6 +125,7 @@ export default function App() {
   return (
     <StoreProvider>
       <AppContent />
+      <Analytics />
     </StoreProvider>
   );
 }
