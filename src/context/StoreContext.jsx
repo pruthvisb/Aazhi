@@ -839,6 +839,10 @@ export function StoreProvider({ children }) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast('Signed in to Aazhi Admin Console.');
     } else {
+      if (activeView === 'auth') {
+        setActiveView('account');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       showToast(`Welcome back, ${mapped.name}!`);
     }
     return { user: mapped };
@@ -861,6 +865,10 @@ export function StoreProvider({ children }) {
       const mapped = mapSupabaseUser(data.session.user);
       setUser(mapped);
       setIsAuthModalOpen(false);
+      if (activeView === 'auth') {
+        setActiveView('account');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       showToast(`Welcome to Aazhi, ${mapped.name}!`);
       return { user: mapped, needsConfirmation: false };
     }

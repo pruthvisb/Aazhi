@@ -23,6 +23,7 @@ import CartDrawer from './components/CartDrawer';
 import SearchModal from './components/SearchModal';
 import QuickViewModal from './components/QuickViewModal';
 import AuthModal from './components/AuthModal';
+import AuthPage from './components/AuthPage';
 import MobileBottomNav from './components/MobileBottomNav';
 import { useScrollVars, ScrollProgressBar, ParallaxLayer3D } from './components/ScrollScene3D';
 import './App.css';
@@ -93,6 +94,7 @@ function AppContent() {
           {activeView === 'product-detail' && <ProductDetailPage />}
           {activeView === 'about' && <AboutUsPage />}
           {activeView === 'checkout' && <CheckoutPage />}
+          {activeView === 'auth' && <AuthPage />}
           {activeView === 'account' && <CustomerAccount />}
           {activeView === 'admin' && <AdminDashboard />}
         </main>

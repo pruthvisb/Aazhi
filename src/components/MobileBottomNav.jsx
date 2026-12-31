@@ -19,7 +19,7 @@ export default function MobileBottomNav() {
   } = useStore();
 
   const handleAccount = () => {
-    if (!user) setIsAuthModalOpen(true);
+    if (!user) navigate('auth');
     else if (isAdmin) navigate('admin');
     else navigate('account');
   };
@@ -67,7 +67,7 @@ export default function MobileBottomNav() {
 
       <button
         type="button"
-        className={`mbn-item ${activeView === 'account' || activeView === 'admin' ? 'active' : ''}`}
+        className={`mbn-item ${activeView === 'account' || activeView === 'admin' || activeView === 'auth' ? 'active' : ''}`}
         onClick={handleAccount}
       >
         <User size={20} />

@@ -306,7 +306,7 @@ export default function Navbar({ onReplayIntro }) {
             <button
               className="utility-icon-btn"
               onClick={() => {
-                if (!user) setIsAuthModalOpen(true);
+                if (!user) navigate('auth');
                 else if (isAdmin) navigate('admin');
                 else navigate('account');
               }}

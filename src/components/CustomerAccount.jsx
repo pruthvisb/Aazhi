@@ -18,6 +18,7 @@ import {
   Edit3
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import AuthPage from './AuthPage';
 
 export default function CustomerAccount() {
   const { 
@@ -233,120 +234,9 @@ export default function CustomerAccount() {
     );
   }
 
-  // If user is not logged in, show real Supabase auth card
+  // If user is not logged in, show the dynamic Aazhi Sign In / Sign Up page
   if (!user) {
-    return (
-      <div className="account-auth-container container-lux">
-        <div className="auth-card-lux">
-          <div className="auth-header-block">
-            <span className="auth-kicker">AAZHI ACCOUNT</span>
-            <h2>
-              {authMode === 'login' && 'Sign In to Your Account'}
-              {authMode === 'signup' && 'Create Your Account'}
-              {authMode === 'forgot' && 'Reset Your Password'}
-            </h2>
-            <p>Access your wishlist, order history, and delivery tracking.</p>
-          </div>
-
-          {authError && (
-            <div className="auth-feedback-banner error" role="alert">
-              <span>{authError}</span>
-            </div>
-          )}
-
-          {authNotice && (
-            <div className="auth-feedback-banner success" role="status">
-              <span>{authNotice}</span>
-            </div>
-          )}
-
-          <form className="auth-form" onSubmit={handleAuthSubmit}>
-            {authMode === 'signup' && (
-              <>
-                <div className="form-group">
-                  <label>Full Name</label>
-                  <input
-                    type="text"
-                    placeholder="Your full name"
-                    value={loginName}
-                    onChange={(e) => setLoginName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Phone / WhatsApp (Optional)</label>
-                  <input
-                    type="tel"
-                    placeholder="+91 XXXXX XXXXX"
-                    value={loginPhone}
-                    onChange={(e) => setLoginPhone(e.target.value)}
-                  />
-                </div>
-              </>
-            )}
-
-            <div className="form-group">
-              <label>Email Address</label>
-              <input
-                type="email"
-                placeholder="you@example.com"
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                required
-              />
-            </div>
-
-            {authMode !== 'forgot' && (
-              <div className="form-group">
-                <label>Password</label>
-                <input
-                  type="password"
-                  placeholder="Enter password"
-                  minLength={6}
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  required
-                />
-              </div>
-            )}
-
-            {authMode === 'login' && (
-              <button
-                type="button"
-                className="auth-forgot-link"
-                onClick={() => { setAuthMode('forgot'); setAuthError(''); setAuthNotice(''); }}
-              >
-                Forgot password?
-              </button>
-            )}
-
-            <button type="submit" className="btn-auth-submit" disabled={submitting}>
-              {submitting ? 'Please wait...' : (
-                authMode === 'login' ? 'Sign In →' : authMode === 'signup' ? 'Create Account →' : 'Send Reset Link →'
-              )}
-            </button>
-          </form>
-
-          <div className="auth-toggle-footer">
-            {authMode === 'login' ? (
-              <p>
-                New to Aazhi?{' '}
-                <button type="button" onClick={() => { setAuthMode('signup'); setAuthError(''); setAuthNotice(''); }}>
-                  Create an Account
-                </button>
-              </p>
-            ) : (
-              <p>
-                Already have an account?{' '}
-                <button type="button" onClick={() => { setAuthMode('login'); setAuthError(''); setAuthNotice(''); }}>
-                  Sign In
-                </button>
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
-    );
+    return <AuthPage />;
   }
 
   return (
