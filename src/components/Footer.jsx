@@ -77,10 +77,11 @@ export default function Footer() {
           <h4>Help &amp; Policies</h4>
           <ul>
             <li><button onClick={() => navigate('account')}>Track Order</button></li>
-            <li><button onClick={() => showToast('Shipping across India from PIN 641654. Dispatched in 1–3 days; fee calculated by location.')}>Shipping Info</button></li>
-            <li><button onClick={() => showToast('No return or exchange. An opening video is mandatory for any claims.')}>Returns &amp; Claims</button></li>
-            <li><button onClick={() => showToast('Custom orders are available for particular products. Contact +91 75609 19639.')}>Custom Orders</button></li>
-            <li><button onClick={() => showToast('Support hours: 9 AM – 9 PM IST | +91 75609 19639 | aazhi.in.contact@gmail.com')}>Contact Support</button></li>
+            <li><button onClick={() => navigate('policy-shipping')}>Shipping Policy</button></li>
+            <li><button onClick={() => navigate('policy-returns')}>Returns &amp; Claims</button></li>
+            <li><button onClick={() => navigate('policy-privacy')}>Privacy Policy</button></li>
+            <li><button onClick={() => navigate('policy-terms')}>Terms &amp; Conditions</button></li>
+            <li><button onClick={() => navigate('contact')}>Contact Us</button></li>
           </ul>
         </div>
 
@@ -103,11 +104,15 @@ export default function Footer() {
             &copy; 2026 Aazhi (aazhi.in). All rights reserved.
           </p>
           <div className="bottom-policy-links">
-            <button onClick={() => showToast('No return or exchange. Opening video is mandatory for claims.')}>Return Policy</button>
+            <button onClick={() => navigate('policy-privacy')}>Privacy Policy</button>
             <span className="dot-sep">&bull;</span>
-            <button onClick={() => showToast('Shipping across India, calculated by location. Handling time: 1–3 days.')}>Shipping Policy</button>
+            <button onClick={() => navigate('policy-terms')}>Terms</button>
             <span className="dot-sep">&bull;</span>
-            <button onClick={() => showToast('Support: aazhi.in.contact@gmail.com | +91 75609 19639 (9 AM – 9 PM)')}>Contact</button>
+            <button onClick={() => navigate('policy-returns')}>Returns</button>
+            <span className="dot-sep">&bull;</span>
+            <button onClick={() => navigate('policy-shipping')}>Shipping</button>
+            <span className="dot-sep">&bull;</span>
+            <button onClick={() => navigate('contact')}>Contact</button>
           </div>
         </div>
       </div>

@@ -26,6 +26,7 @@ import SearchModal from './components/SearchModal';
 import QuickViewModal from './components/QuickViewModal';
 import AuthModal from './components/AuthModal';
 import AuthPage from './components/AuthPage';
+import PolicyPage from './components/PolicyPage';
 import MobileBottomNav from './components/MobileBottomNav';
 import { useScrollVars, ScrollProgressBar, ParallaxLayer3D } from './components/ScrollScene3D';
 import './App.css';
@@ -99,6 +100,11 @@ function AppContent() {
           {activeView === 'auth' && <AuthPage />}
           {activeView === 'account' && <CustomerAccount />}
           {activeView === 'admin' && <AdminDashboard />}
+          {(activeView === 'policy-shipping' ||
+            activeView === 'policy-returns' ||
+            activeView === 'policy-privacy' ||
+            activeView === 'policy-terms' ||
+            activeView === 'contact') && <PolicyPage page={activeView} />}
         </main>
 
         <Footer />
