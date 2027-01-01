@@ -147,9 +147,10 @@ create policy "Users manage own wishlist"
   with check (auth.uid() = user_id);
 
 -- Orders: atomic RPC for both guests and signed-in customers
--- Forces auth.uid(), payment_status='pending', and order_status='Placed'.
--- NOTE: Once Razorpay/Cashfree is live, move order creation + payment verification
--- into a server-side API route using SUPABASE_SECRET_KEY.
+-- Forces auth.uid(), payment_status='pending', order_status='Placed',
+-- locks stock rows (FOR UPDATE), and recomputes prices/discounts from DB
+-- whenever product_id / coupon_code exist in public.products / public.coupons.
+-- Seed all SKUs into public.products before turning on Live Razorpay payments.
 drop policy if exists "Customers place orders" on public.orders;
 drop policy if exists "Customers insert order items" on public.order_items;
 
@@ -170,6 +171,14 @@ declare
   v_qty integer;
   v_current_stock integer;
   v_product_name text;
+  v_db_price numeric(10, 2);
+  v_unit_price numeric(10, 2);
+  v_subtotal numeric(10, 2) := 0;
+  v_discount numeric(10, 2) := 0;
+  v_shipping_fee numeric(10, 2) := 0;
+  v_total numeric(10, 2) := 0;
+  v_coupon_code text;
+  v_coupon record;
 begin
   if jsonb_typeof(coalesce(p_items, '[]'::jsonb)) <> 'array'
      or jsonb_array_length(coalesce(p_items, '[]'::jsonb)) = 0 then
@@ -180,6 +189,8 @@ begin
     nullif(p_order ->> 'order_number', ''),
     'AAZ-' || floor(10000 + random() * 90000)::text
   );
+  v_coupon_code := upper(nullif(trim(coalesce(p_order ->> 'coupon_code', '')), ''));
+  v_shipping_fee := greatest(0, coalesce((p_order ->> 'shipping_fee')::numeric, 0));
 
   insert into public.orders (
     order_number,
@@ -204,11 +215,11 @@ begin
     coalesce(p_order ->> 'customer_email', ''),
     coalesce(p_order ->> 'customer_phone', ''),
     coalesce(p_order -> 'shipping_address', '{}'::jsonb),
-    greatest(0, coalesce((p_order ->> 'subtotal')::numeric, 0)),
-    greatest(0, coalesce((p_order ->> 'discount')::numeric, 0)),
-    greatest(0, coalesce((p_order ->> 'shipping_fee')::numeric, 0)),
-    greatest(0, coalesce((p_order ->> 'total')::numeric, 0)),
-    nullif(p_order ->> 'coupon_code', ''),
+    0,
+    0,
+    v_shipping_fee,
+    0,
+    v_coupon_code,
     coalesce(p_order ->> 'payment_method', 'UPI'),
     'pending',
     'Placed',
@@ -220,11 +231,13 @@ begin
   loop
     v_product_id := nullif(v_item ->> 'product_id', '')::uuid;
     v_qty := greatest(1, coalesce((v_item ->> 'quantity')::integer, 1));
+    v_product_name := coalesce(v_item ->> 'product_name', 'Aazhi Piece');
+    v_unit_price := greatest(0, coalesce((v_item ->> 'unit_price')::numeric, 0));
 
-    -- Enforce & decrement stock atomically with row lock (rolls back entire order if insufficient)
+    -- Lock product row, validate stock, decrement atomically, and use DB price
     if v_product_id is not null then
-      select stock_quantity, name
-        into v_current_stock, v_product_name
+      select stock_quantity, name, price
+        into v_current_stock, v_product_name, v_db_price
         from public.products
         where id = v_product_id
         for update;
@@ -234,12 +247,16 @@ begin
           raise exception 'Only % left in stock for %.', v_current_stock, v_product_name;
         end if;
 
+        v_unit_price := v_db_price;
+
         update public.products
            set stock_quantity = stock_quantity - v_qty,
                updated_at = now()
          where id = v_product_id;
       end if;
     end if;
+
+    v_subtotal := v_subtotal + (v_unit_price * v_qty);
 
     insert into public.order_items (
       order_id,
@@ -252,15 +269,47 @@ begin
     ) values (
       v_order_id,
       v_product_id,
-      coalesce(v_item ->> 'product_name', ''),
+      v_product_name,
       nullif(v_item ->> 'sku', ''),
       coalesce(v_item -> 'variant', '{}'::jsonb),
       v_qty,
-      greatest(0, coalesce((v_item ->> 'unit_price')::numeric, 0))
+      v_unit_price
     );
   end loop;
 
-  return jsonb_build_object('id', v_order_id, 'order_number', v_order_number);
+  -- Re-validate coupon strictly on the server
+  if v_coupon_code is not null then
+    select *
+      into v_coupon
+      from public.coupons
+      where code = v_coupon_code
+        and active = true
+        and (expiry is null or expiry >= current_date);
+
+    if found and v_subtotal >= coalesce(v_coupon.min_order, 0) then
+      if v_coupon.type = 'percent' then
+        v_discount := round(v_subtotal * (v_coupon.value / 100.0));
+      else
+        v_discount := least(v_subtotal, v_coupon.value);
+      end if;
+    end if;
+  end if;
+
+  v_total := greatest(0, v_subtotal - v_discount + v_shipping_fee);
+
+  update public.orders
+     set subtotal = v_subtotal,
+         discount = v_discount,
+         total = v_total
+   where id = v_order_id;
+
+  return jsonb_build_object(
+    'id', v_order_id,
+    'order_number', v_order_number,
+    'subtotal', v_subtotal,
+    'discount', v_discount,
+    'total', v_total
+  );
 end;
 $$;
 

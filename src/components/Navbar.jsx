@@ -74,12 +74,9 @@ export default function Navbar({ onReplayIntro }) {
         <div className="announcement-container" style={{ justifyContent: 'center' }}>
           <div className="announcement-content">
             <span className="announcement-sparkle">&#10022;</span>
-            <span
-              className="announcement-text"
-              dangerouslySetInnerHTML={{
-                __html: announcements[announcementIdx] || 'Shipping Across India • Dispatched in 1–3 Days'
-              }}
-            />
+            <span className="announcement-text">
+              {announcements[announcementIdx] || 'Shipping Across India • Dispatched in 1–3 Days'}
+            </span>
           </div>
         </div>
       </div>
