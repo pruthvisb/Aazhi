@@ -11,7 +11,8 @@ import {
   Share2, 
   Check, 
   Droplets,
-  ChevronRight
+  ChevronRight,
+  ArrowLeft
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import ProductCard from './ProductCard';
@@ -25,6 +26,7 @@ export default function ProductDetailPage() {
     toggleWishlist, 
     isInWishlist, 
     navigate, 
+    goBack,
     showToast 
   } = useStore();
 
@@ -124,6 +126,14 @@ export default function ProductDetailPage() {
       {/* Breadcrumbs */}
       <div className="breadcrumb-strip">
         <div className="container-lux breadcrumb-flex">
+          <button
+            type="button"
+            className="pdp-back-btn"
+            onClick={() => goBack('catalog')}
+            aria-label="Go back"
+          >
+            <ArrowLeft size={14} /> Back
+          </button>
           <button onClick={() => navigate('home')}>Home</button>
           <span>/</span>
           <button onClick={() => navigate('catalog', null, { category: product.category })}>

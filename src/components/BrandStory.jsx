@@ -22,7 +22,7 @@ export default function BrandStory() {
               loading="lazy"
               onError={(e) => {
                 e.currentTarget.onerror = null;
-                e.currentTarget.src = '/assets/logo.jpg';
+                e.currentTarget.src = '/assets/logo_emerald.jpg';
               }}
             />
           </div>

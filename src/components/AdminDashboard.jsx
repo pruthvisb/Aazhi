@@ -73,8 +73,8 @@ const EMPTY_PRODUCT = {
   badge: 'New Arrival',
   inStock: true,
   sku: '',
-  primaryImage: '/assets/logo.jpg',
-  secondaryImage: '/assets/logo.jpg',
+  primaryImage: '/assets/logo_emerald.jpg',
+  secondaryImage: '/assets/logo_emerald.jpg',
   description: '',
   occasion: 'Everyday Elegance',
   style: ''

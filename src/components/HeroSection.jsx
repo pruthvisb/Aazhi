@@ -17,7 +17,7 @@ export default function HeroSection() {
   const SLIDES = [
     {
       id: 1,
-      eyebrow: 'AAZHI • ANTI-TARNISH & ARTIFICIAL FLOWER',
+      eyebrow: 'AAZHI • ANTI-TARNISH JEWELLERY & ARTIFICIAL FLOWER ACCESSORIES',
       headlineTop: 'Elegance',
       headlineBottom: 'That Speaks.',
       description: 'Discover affordable, distinctive jewellery and accessories designed to celebrate your everyday style.',
@@ -96,7 +96,7 @@ export default function HeroSection() {
             loading="eager"
             onError={(e) => {
               e.currentTarget.onerror = null;
-              e.currentTarget.src = '/assets/logo.jpg';
+              e.currentTarget.src = '/assets/logo_emerald.jpg';
             }}
           />
         </picture>
@@ -173,7 +173,7 @@ export default function HeroSection() {
           <div className="hero-craft-strip">
             <div className="craft-item">
               <ShieldCheck size={15} className="craft-icon" />
-              <span>Anti-Tarnish &amp; Artificial Flower</span>
+              <span>Anti-Tarnish Jewellery &amp; Artificial Flower Accessories</span>
             </div>
             <span className="craft-sep">&bull;</span>
             <div className="craft-item">

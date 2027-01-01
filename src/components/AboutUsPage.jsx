@@ -168,12 +168,12 @@ export default function AboutUsPage() {
                 </li>
                 <li>
                   <a
-                    href="https://instagram.com/aazhi.in__"
+                    href="https://www.instagram.com/theaazhijewels.in"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="about-ig-link"
                   >
-                    Instagram: @aazhi.in__ &rarr;
+                    Instagram: @theaazhijewels.in &rarr;
                   </a>
                 </li>
               </ul>

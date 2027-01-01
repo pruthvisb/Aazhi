@@ -25,11 +25,11 @@ export default function NewArrivalsBanner() {
           <div className="banner-visual-column">
             <img
               src="https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?q=85&w=1000&auto=format&fit=crop"
-              alt="New Arrivals Jewellery Pieces on Burgundy Velvet"
+              alt="New Arrivals Anti-Tarnish Jewellery and Artificial Flower Accessories"
               className="banner-jewel-img"
               onError={(e) => {
                 e.currentTarget.onerror = null;
-                e.currentTarget.src = '/assets/logo.jpg';
+                e.currentTarget.src = '/assets/logo_emerald.jpg';
               }}
             />
           </div>

@@ -28,20 +28,20 @@ export default function SocialGallery() {
       <div className="container-lux">
         <div className="social-header-row">
           <div>
-            <span className="section-eyebrow-tag">INSTAGRAM &bull; @aazhi.in__</span>
+            <span className="section-eyebrow-tag">INSTAGRAM &bull; @theaazhijewels.in</span>
             <h2 className="section-heading-primary">Shop The Look</h2>
             <p className="section-heading-sub">
-              Follow @aazhi.in__ on Instagram to explore our latest pieces and styling inspiration.
+              Follow @theaazhijewels.in on Instagram to explore our latest pieces and styling inspiration.
             </p>
           </div>
 
           <a
-            href="https://instagram.com/aazhi.in__"
+            href="https://www.instagram.com/theaazhijewels.in"
             target="_blank"
             rel="noopener noreferrer"
             className="instagram-follow-btn"
           >
-            <InstagramIcon size={16} /> Follow @aazhi.in__ <ArrowUpRight size={14} />
+            <InstagramIcon size={16} /> Follow @theaazhijewels.in <ArrowUpRight size={14} />
           </a>
         </div>
 

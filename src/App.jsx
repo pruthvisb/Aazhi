@@ -82,12 +82,12 @@ function AppContent() {
           {activeView === 'home' && (
             <>
               <HeroSection />
+              <RevealSection><BrandStory /></RevealSection>
               <RevealSection><ShopByCategory /></RevealSection>
               <ParallaxLayer3D depth={32} tilt={5}><NewArrivalsBanner /></ParallaxLayer3D>
               <RevealSection><TrendingNow /></RevealSection>
               <RevealSection><FeaturedCollections /></RevealSection>
               <RevealSection><TrustBadges /></RevealSection>
-              <ParallaxLayer3D depth={30} tilt={4}><BrandStory /></ParallaxLayer3D>
               <RevealSection><SocialGallery /></RevealSection>
               <RevealSection><JoinTheCircle /></RevealSection>
             </>

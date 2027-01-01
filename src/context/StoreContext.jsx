@@ -39,9 +39,9 @@ function mapProductFromDb(row) {
     badge: row.badge || '',
     stockQuantity,
     inStock: typeof row.in_stock === 'boolean' ? row.in_stock : stockQuantity > 0,
-    primaryImage: row.primary_image || gallery[0] || '/assets/logo.jpg',
-    secondaryImage: row.secondary_image || gallery[1] || row.primary_image || '/assets/logo.jpg',
-    gallery: gallery.length > 0 ? gallery : ['/assets/logo.jpg'],
+    primaryImage: row.primary_image || gallery[0] || '/assets/logo_emerald.jpg',
+    secondaryImage: row.secondary_image || gallery[1] || row.primary_image || '/assets/logo_emerald.jpg',
+    gallery: gallery.length > 0 ? gallery : ['/assets/logo_emerald.jpg'],
     variants: Array.isArray(row.variants) ? row.variants : []
   };
 }
@@ -114,11 +114,82 @@ function mapSupabaseUser(sbUser) {
 
 const StoreContext = createContext();
 
+const DEFAULT_CATALOG_FILTERS = {
+  category: 'All',
+  collection: 'All',
+  metal: 'All',
+  occasion: 'All',
+  minPrice: 0,
+  maxPrice: 15000,
+  sort: 'featured',
+  searchQuery: '',
+  inStockOnly: false
+};
+
+const VIEW_PATHS = {
+  home: '/',
+  catalog: '/catalog',
+  about: '/about',
+  checkout: '/checkout',
+  auth: '/auth',
+  account: '/account',
+  admin: '/admin',
+  'policy-shipping': '/shipping-policy',
+  'policy-returns': '/returns-policy',
+  'policy-privacy': '/privacy-policy',
+  'policy-terms': '/terms',
+  contact: '/contact'
+};
+
+function buildUrlForRoute(view, productId, filters) {
+  if (view === 'product-detail' && productId) {
+    return `/product/${encodeURIComponent(productId)}`;
+  }
+  if (view === 'catalog') {
+    const params = new URLSearchParams();
+    if (filters?.category && filters.category !== 'All') params.set('category', filters.category);
+    if (filters?.collection && filters.collection !== 'All') params.set('collection', filters.collection);
+    if (filters?.searchQuery?.trim()) params.set('q', filters.searchQuery.trim());
+    const qs = params.toString();
+    return qs ? `/catalog?${qs}` : '/catalog';
+  }
+  return VIEW_PATHS[view] || '/';
+}
+
+function parseRouteFromLocation() {
+  if (typeof window === 'undefined') {
+    return { view: 'home', productId: INITIAL_PRODUCTS[0].id, filters: DEFAULT_CATALOG_FILTERS };
+  }
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  const params = new URLSearchParams(window.location.search);
+
+  if (path.startsWith('/product/')) {
+    const slug = decodeURIComponent(path.slice('/product/'.length));
+    if (slug) {
+      return { view: 'product-detail', productId: slug, filters: DEFAULT_CATALOG_FILTERS };
+    }
+  }
+
+  const matched = Object.entries(VIEW_PATHS).find(([, p]) => p === path);
+  const view = matched ? matched[0] : 'home';
+
+  const filters = {
+    ...DEFAULT_CATALOG_FILTERS,
+    category: params.get('category') || 'All',
+    collection: params.get('collection') || 'All',
+    searchQuery: params.get('q') || ''
+  };
+
+  return { view, productId: INITIAL_PRODUCTS[0].id, filters };
+}
+
 export function StoreProvider({ children }) {
-  // Navigation Routing State
-  const [activeView, setActiveView] = useState('home');
-  const [selectedProductId, setSelectedProductId] = useState(INITIAL_PRODUCTS[0].id);
+  // Navigation Routing State (hydrated from current URL so refresh & Back/Forward work)
+  const initialRoute = React.useMemo(() => parseRouteFromLocation(), []);
+  const [activeView, setActiveView] = useState(initialRoute.view);
+  const [selectedProductId, setSelectedProductId] = useState(initialRoute.productId);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const navDepthRef = React.useRef(0);
 
   // Products & Categories (Stateful for Admin mutations)
   const [products, setProducts] = useState(() => {
@@ -168,17 +239,7 @@ export function StoreProvider({ children }) {
   const [ordersLoading, setOrdersLoading] = useState(false);
 
   // Catalog Filters State
-  const [catalogFilters, setCatalogFilters] = useState({
-    category: 'All',
-    collection: 'All',
-    metal: 'All',
-    occasion: 'All',
-    minPrice: 0,
-    maxPrice: 15000,
-    sort: 'featured',
-    searchQuery: '',
-    inStockOnly: false
-  });
+  const [catalogFilters, setCatalogFilters] = useState(initialRoute.filters);
 
   // Modals & Drawers
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -369,7 +430,7 @@ export function StoreProvider({ children }) {
                 id: item.product_id || item.sku || item.id,
                 name: item.product_name,
                 price: Number(item.unit_price) || 0,
-                primaryImage: '/assets/logo.jpg',
+                primaryImage: '/assets/logo_emerald.jpg',
                 metal: item.variant?.metal || ''
               }
             }))
@@ -409,14 +470,80 @@ export function StoreProvider({ children }) {
     setTimeout(() => setToast(null), 3800);
   };
 
-  // Navigation Helper
-  const navigate = (view, productId = null, filterUpdate = null) => {
+  // Keep browser/phone Back & Forward buttons synced with SPA views
+  useEffect(() => {
+    const initialUrl = buildUrlForRoute(initialRoute.view, initialRoute.productId, initialRoute.filters);
+    navDepthRef.current = 0;
+    window.history.replaceState(
+      { view: initialRoute.view, productId: initialRoute.productId, filters: initialRoute.filters, depth: 0 },
+      '',
+      initialUrl
+    );
+
+    const onPopState = (event) => {
+      const state = event.state;
+      navDepthRef.current = typeof state?.depth === 'number' ? state.depth : 0;
+      const route = state?.view
+        ? {
+            view: state.view,
+            productId: state.productId || INITIAL_PRODUCTS[0].id,
+            filters: state.filters || DEFAULT_CATALOG_FILTERS
+          }
+        : parseRouteFromLocation();
+
+      setIsSearchOpen(false);
+      setIsCartOpen(false);
+      setQuickViewProduct(null);
+      setSelectedProductId(route.productId);
+      setCatalogFilters(route.filters);
+      setActiveView(route.view);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [initialRoute]);
+
+  // Navigation Helper (pushes real history entry so Android/iPhone Back works natively)
+  const navigate = (view, productId = null, filterUpdate = null, options = {}) => {
+    const nextProductId = productId || selectedProductId;
+    const nextFilters = filterUpdate ? { ...catalogFilters, ...filterUpdate } : catalogFilters;
+
     if (productId) setSelectedProductId(productId);
-    if (filterUpdate) {
-      setCatalogFilters((prev) => ({ ...prev, ...filterUpdate }));
-    }
+    if (filterUpdate) setCatalogFilters(nextFilters);
+    setIsSearchOpen(false);
+    setIsCartOpen(false);
+    setQuickViewProduct(null);
     setActiveView(view);
+
+    const nextUrl = buildUrlForRoute(view, nextProductId, nextFilters);
+    const currentUrl = window.location.pathname + window.location.search;
+
+    if (options.replace) {
+      window.history.replaceState(
+        { view, productId: nextProductId, filters: nextFilters, depth: navDepthRef.current },
+        '',
+        nextUrl
+      );
+    } else if (nextUrl !== currentUrl) {
+      const nextDepth = navDepthRef.current + 1;
+      navDepthRef.current = nextDepth;
+      window.history.pushState(
+        { view, productId: nextProductId, filters: nextFilters, depth: nextDepth },
+        '',
+        nextUrl
+      );
+    }
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goBack = (fallbackView = 'catalog') => {
+    if (navDepthRef.current > 0) {
+      window.history.back();
+    } else {
+      navigate(fallbackView);
+    }
   };
 
   // Cart Calculations (no free-shipping offer or bulk/multi-order discount currently active)
@@ -937,13 +1064,11 @@ export function StoreProvider({ children }) {
     setIsAuthModalOpen(false);
     if (signedInAsAdmin) {
       setIsAdminMode(true);
-      setActiveView('admin');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      navigate('admin', null, null, { replace: true });
       showToast('Signed in to Aazhi Admin Console.');
     } else {
       if (activeView === 'auth') {
-        setActiveView('account');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        navigate('account', null, null, { replace: true });
       }
       showToast(`Welcome back, ${mapped.name}!`);
     }
@@ -968,8 +1093,7 @@ export function StoreProvider({ children }) {
       setUser(mapped);
       setIsAuthModalOpen(false);
       if (activeView === 'auth') {
-        setActiveView('account');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        navigate('account', null, null, { replace: true });
       }
       showToast(`Welcome to Aazhi, ${mapped.name}!`);
       return { user: mapped, needsConfirmation: false };
@@ -1079,7 +1203,7 @@ export function StoreProvider({ children }) {
     }
     setUser(null);
     setIsAdminMode(false);
-    setActiveView('home');
+    navigate('home', null, null, { replace: true });
     showToast('Signed out of your account.');
   };
 
@@ -1092,6 +1216,7 @@ export function StoreProvider({ children }) {
         quickViewProduct,
         setQuickViewProduct,
         navigate,
+        goBack,
 
         // Products & Categories
         products,

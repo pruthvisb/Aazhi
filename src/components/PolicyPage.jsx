@@ -372,7 +372,7 @@ export default function PolicyPage({ page }) {
 
                 <a
                   className="contact-detail-card"
-                  href="https://instagram.com/aazhi.in__"
+                  href="https://www.instagram.com/theaazhijewels.in"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -383,7 +383,7 @@ export default function PolicyPage({ page }) {
                   </svg>
                   <div>
                     <strong>Instagram</strong>
-                    <span>@aazhi.in__</span>
+                    <span>@theaazhijewels.in</span>
                   </div>
                 </a>
               </div>

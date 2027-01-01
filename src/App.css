@@ -2615,6 +2615,24 @@
   color: var(--color-burgundy-deep);
 }
 
+.pdp-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: #052E23 !important;
+  padding: 4px 10px;
+  margin-right: 6px;
+  border-radius: 20px;
+  border: 1px solid rgba(5, 46, 35, 0.22);
+  background: #FFFFFF;
+}
+
+.pdp-back-btn:hover {
+  background: #052E23;
+  color: #F4F6F3 !important;
+}
+
 .current-crumb {
   color: var(--color-burgundy-deep);
   font-weight: 600;

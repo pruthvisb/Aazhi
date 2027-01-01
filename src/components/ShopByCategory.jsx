@@ -59,7 +59,7 @@ export default function ShopByCategory() {
                     loading="lazy"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
-                      e.currentTarget.src = cat.fallbackImage || '/assets/logo.jpg';
+                      e.currentTarget.src = cat.fallbackImage || '/assets/logo_emerald.jpg';
                     }}
                   />
                   <div className="category-overlay-tint" />

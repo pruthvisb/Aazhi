@@ -1,6 +1,6 @@
 /**
  * PROJECT AAZHI — Product Catalog
- * Updated with authentic product photography uploaded for @aazhi.in__
+ * Updated with authentic product photography uploaded for @theaazhijewels.in
  *
  * NOTE: Replace placeholder INR prices, material purity notes, weights,
  * and stock counts with your final verified SKU sheet values before launch.
@@ -170,7 +170,7 @@ export const CATEGORIES_DATA = [
     name: 'Necklaces',
     count: '4 Designs',
     image: '/assets/products/butterfly-charm-necklace-1.jpg',
-    fallbackImage: '/assets/logo.jpg',
+    fallbackImage: '/assets/logo_emerald.jpg',
     desc: 'Charm, Layered & Minimal Chains'
   },
   {
@@ -178,7 +178,7 @@ export const CATEGORIES_DATA = [
     name: 'Earrings',
     count: 'Coming Soon',
     image: 'https://images.unsplash.com/photo-1630019852942-f89202989a59?q=80&w=900&auto=format&fit=crop',
-    fallbackImage: '/assets/logo_transparent.png',
+    fallbackImage: '/assets/logo_emerald.jpg',
     desc: 'Hoops, Drops, Studs & Danglers'
   },
   {
@@ -186,7 +186,7 @@ export const CATEGORIES_DATA = [
     name: 'Rings',
     count: 'Coming Soon',
     image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?q=80&w=900&auto=format&fit=crop',
-    fallbackImage: '/assets/logo_vignette.png',
+    fallbackImage: '/assets/logo_emerald.jpg',
     desc: 'Solitaires, Bands & Statement Rings'
   },
   {
@@ -194,7 +194,7 @@ export const CATEGORIES_DATA = [
     name: 'Bracelets',
     count: 'Coming Soon',
     image: 'https://images.unsplash.com/photo-1611591475879-111100f28df0?q=80&w=900&auto=format&fit=crop',
-    fallbackImage: '/assets/logo.jpg',
+    fallbackImage: '/assets/logo_emerald.jpg',
     desc: 'Tennis, Cuffs & Chain Bracelets'
   },
   {
@@ -202,7 +202,7 @@ export const CATEGORIES_DATA = [
     name: 'Bangles',
     count: 'Coming Soon',
     image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=900&auto=format&fit=crop',
-    fallbackImage: '/assets/logo_vignette.png',
+    fallbackImage: '/assets/logo_emerald.jpg',
     desc: 'Traditional & Contemporary Bangles'
   },
   {
@@ -210,7 +210,7 @@ export const CATEGORIES_DATA = [
     name: 'Pendants',
     count: '2 Designs',
     image: '/assets/products/emerald-bezel-pendant-1.jpg',
-    fallbackImage: '/assets/logo.jpg',
+    fallbackImage: '/assets/logo_emerald.jpg',
     desc: 'Floral & Solitaire Pendants'
   },
   {
@@ -218,7 +218,7 @@ export const CATEGORIES_DATA = [
     name: 'Jewellery Sets',
     count: 'Coming Soon',
     image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=900&auto=format&fit=crop',
-    fallbackImage: '/assets/logo.jpg',
+    fallbackImage: '/assets/logo_emerald.jpg',
     desc: 'Curated Festive & Gifting Sets'
   }
 ];
@@ -249,7 +249,7 @@ export const TRUST_HIGHLIGHTS = [
 export const ANNOUNCEMENTS_LIST = [
   'Shipping Across India • Dispatched in 1–3 Days | Delivery Calculated by Location',
   'Custom Orders Available for Particular Products • WhatsApp +91 75609 19639',
-  'No Return or Exchange • Opening Video Mandatory for Claims | Follow @aazhi.in__'
+  'No Return or Exchange • Opening Video Mandatory for Claims | Follow @theaazhijewels.in'
 ];
 
 export const INITIAL_ORDERS = [];
@@ -259,25 +259,25 @@ export const REVIEWS_DATA = [];
 export const SOCIAL_GALLERY = [
   {
     id: 1,
-    tag: '@aazhi.in__',
+    tag: '@theaazhijewels.in',
     caption: 'Tulip Bloom Beaded Necklace',
     image: '/assets/products/tulip-bloom-necklace-1.jpg'
   },
   {
     id: 2,
-    tag: '@aazhi.in__',
+    tag: '@theaazhijewels.in',
     caption: 'Green Stone Bezel Pendant Necklace',
     image: '/assets/products/emerald-bezel-pendant-1.jpg'
   },
   {
     id: 3,
-    tag: '@aazhi.in__',
+    tag: '@theaazhijewels.in',
     caption: 'Butterfly & Multi-Stone Charm Necklace',
     image: '/assets/products/butterfly-charm-necklace-1.jpg'
   },
   {
     id: 4,
-    tag: '@aazhi.in__',
+    tag: '@theaazhijewels.in',
     caption: 'Layered Multi-Charm Gem Necklace',
     image: '/assets/products/layered-gem-charm-necklace-1.jpg'
   }

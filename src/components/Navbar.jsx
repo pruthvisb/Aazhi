@@ -143,7 +143,7 @@ export default function Navbar({ onReplayIntro }) {
                       <button onClick={() => handleCategoryClick('Necklaces')}>Gold-Tone Finish</button>
                       <button onClick={() => handleCategoryClick('Necklaces')}>Rose Gold-Tone</button>
                       <button onClick={() => handleCategoryClick('Necklaces')}>Decorative Stone Accents</button>
-                      <button onClick={() => handleCategoryClick('Necklaces')}>Anti-Tarnish Daily Wear</button>
+                      <button onClick={() => handleCategoryClick('Necklaces')}>Anti-Tarnish Daily Wear Jewellery</button>
                     </div>
                     <div className="mega-col">
                       <h4>Categories</h4>
@@ -202,7 +202,7 @@ export default function Navbar({ onReplayIntro }) {
                     </div>
                     <div className="mega-card-preview">
                       <div className="preview-img-box">
-                        <img src="/assets/logo_transparent.png" alt="Ocean Whispers Teardrop" />
+                        <img src="/assets/logo_emerald.jpg" alt="Ocean Whispers Teardrop" />
                       </div>
                       <div className="preview-details">
                         <span className="preview-tag">BESTSELLER</span>
@@ -264,12 +264,12 @@ export default function Navbar({ onReplayIntro }) {
                     </div>
                     <div className="mega-card-preview">
                       <div className="preview-img-box">
-                        <img src="/assets/logo_vignette.png" alt="Aazhi Atelier Story" />
+                        <img src="/assets/logo_emerald.jpg" alt="Aazhi Atelier Story" />
                       </div>
                       <div className="preview-details">
                         <span className="preview-tag">AAZHI</span>
                         <h5>"Your ocean, your elegance"</h5>
-                        <p>Anti-Tarnish &amp; Artificial Flower Accessories</p>
+                        <p>Anti-Tarnish Jewellery &amp; Artificial Flower Accessories</p>
                         <span className="preview-link" onClick={() => navigate('catalog')}>
                           Discover All &rarr;
                         </span>
@@ -345,7 +345,7 @@ export default function Navbar({ onReplayIntro }) {
           <aside className="mobile-drawer-panel" onClick={(e) => e.stopPropagation()}>
             <div className="mobile-drawer-header">
               <div className="mobile-logo-lockup" onClick={() => { navigate('home'); setIsMobileMenuOpen(false); }}>
-                <img src="/assets/logo_transparent.png" alt="AAZHI Logo" />
+                <img src="/assets/logo_emerald.jpg" alt="AAZHI Logo" />
                 <span>AAZHI</span>
               </div>
               <button
@@ -397,7 +397,7 @@ export default function Navbar({ onReplayIntro }) {
 
             <div className="mobile-drawer-footer">
               <div className="mobile-trust-note">
-                <ShieldCheck size={16} /> Anti-Tarnish &amp; Artificial Flower Accessories
+                <ShieldCheck size={16} /> Anti-Tarnish Jewellery &amp; Artificial Flower Accessories
               </div>
               <p className="mobile-phone-link">
                 <Phone size={14} /> Client Care: +91 75609 19639

@@ -9,8 +9,8 @@ const POPULAR_SEARCHES = [
   'Green Stone Pendant',
   'Butterfly Necklace',
   'Layered Necklace',
-  'Anti-Tarnish',
-  'Artificial Flower'
+  'Anti-Tarnish Jewellery',
+  'Artificial Flower Jewellery'
 ];
 
 export default function SearchModal() {

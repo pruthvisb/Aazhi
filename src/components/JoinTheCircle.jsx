@@ -55,7 +55,7 @@ export default function JoinTheCircle() {
           <span className="circle-eyebrow">AAZHI &middot; UPDATES &amp; NEW ARRIVALS</span>
           <h2 className="circle-title">Join The Circle</h2>
           <p className="circle-subtitle">
-            Be the first to discover new anti-tarnish designs, artificial flower pieces, and custom-order openings from Aazhi.
+            Be the first to discover new anti-tarnish jewellery, artificial flower jewellery &amp; accessories, and custom-order openings from Aazhi.
           </p>
 
           {subscribed ? (
