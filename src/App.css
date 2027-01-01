@@ -9842,3 +9842,330 @@ a.contact-detail-card:hover {
     gap: 6px 8px;
   }
 }
+
+/* ==========================================================================
+   COMPREHENSIVE PHONE & SMALL-SCREEN POLISH LAYER
+   Covers Brand Story, About Us, Catalog, Checkout, Receipt, Admin Console,
+   Account, Search Modal, Quick View, Footer, and <=380px compact phones.
+   ========================================================================== */
+@media (max-width: 768px) {
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .container-lux {
+    width: 100%;
+    max-width: 100%;
+    padding-left: 14px;
+    padding-right: 14px;
+    box-sizing: border-box;
+  }
+
+  /* Touch-friendly primary button targets */
+  .btn-lux-primary,
+  .btn-lux-secondary,
+  .btn-complete-order,
+  .card-add-to-bag-btn {
+    min-height: 44px;
+  }
+
+  .pdp-back-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+
+  /* Brand Story (featured directly below Hero) */
+  .brand-storytelling-editorial {
+    padding: 36px 0 !important;
+  }
+
+  .our-story-banner-card {
+    padding: 18px 16px !important;
+    gap: 20px !important;
+    grid-template-columns: 1fr !important;
+  }
+
+  .story-artisan-img-wrap {
+    height: 220px !important;
+    width: 100%;
+  }
+
+  .story-title {
+    font-size: 1.55rem !important;
+    line-height: 1.22;
+  }
+
+  .story-description {
+    font-size: 0.88rem !important;
+    line-height: 1.62;
+  }
+
+  .story-pillars-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    margin-top: 18px;
+  }
+
+  /* About Us Page */
+  .about-hero {
+    padding: 44px 0 36px !important;
+  }
+
+  .about-story-grid,
+  .about-pillars-grid {
+    grid-template-columns: 1fr !important;
+    gap: 22px !important;
+  }
+
+  /* Trust Badges & New Arrivals Banner */
+  .trust-badges-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  .banner-content-column {
+    padding: 28px 20px !important;
+    text-align: center;
+    align-items: center;
+  }
+
+  /* Catalog / Filter Toolbar & Cards */
+  .catalog-header-banner {
+    padding: 26px 0 !important;
+  }
+
+  .catalog-main-title {
+    font-size: 1.6rem !important;
+  }
+
+  .catalog-toolbar-row {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .catalog-toolbar-row > * {
+    max-width: 100%;
+  }
+
+  .product-media-stage {
+    height: 180px !important;
+  }
+
+  /* Checkout & Order Confirmation */
+  .checkout-page-wrapper {
+    padding: 20px 0 44px !important;
+  }
+
+  .checkout-top-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .checkout-layout-grid {
+    gap: 18px !important;
+  }
+
+  .checkout-card-box,
+  .checkout-summary-sticky-card {
+    padding: 18px 14px !important;
+  }
+
+  .summary-item-row {
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .summary-item-price {
+    white-space: nowrap;
+    font-size: 0.88rem;
+  }
+
+  .order-confirmation-page {
+    padding: 24px 0 60px !important;
+  }
+
+  .confirmation-card-lux {
+    padding: 24px 16px !important;
+    border-radius: 12px !important;
+  }
+
+  .confirmation-title {
+    font-size: 1.65rem !important;
+  }
+
+  .order-receipt-summary-box {
+    padding: 16px 14px !important;
+  }
+
+  .receipt-meta-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .confirmation-actions-row {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .confirmation-actions-row button {
+    width: 100%;
+    justify-content: center;
+    min-height: 46px;
+  }
+
+  /* Admin Console on Phone (smooth horizontal table scroll & bottom-sheet modals) */
+  .admin-pro-main {
+    padding: 16px 12px !important;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  .admin-sidebar-nav {
+    gap: 6px;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .admin-sidebar-nav button {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .admin-table-card {
+    width: 100%;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-data-table {
+    min-width: 640px;
+  }
+
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .admin-search-box,
+  .admin-toolbar .admin-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-modal-overlay {
+    padding: 10px !important;
+    align-items: flex-end !important;
+  }
+
+  .admin-modal-card {
+    border-radius: 14px 14px 0 0 !important;
+    max-height: 88vh;
+    padding: 20px 16px !important;
+  }
+
+  .admin-shipping-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .admin-shipping-actions {
+    width: 100%;
+  }
+
+  .admin-shipping-actions button {
+    flex: 1;
+    justify-content: center;
+    min-height: 38px;
+  }
+
+  /* Customer Account on Phone */
+  .account-profile-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px 16px !important;
+  }
+
+  .logout-action-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .order-history-card,
+  .address-card-lux {
+    padding: 16px !important;
+  }
+
+  /* Search & Quick View Modals */
+  .search-modal-overlay {
+    padding: 12px !important;
+    align-items: flex-start !important;
+  }
+
+  .search-modal-dialog {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 86vh;
+    overflow-y: auto;
+    margin-top: 10px;
+    border-radius: 12px !important;
+  }
+
+  .search-input-header {
+    padding: 12px 14px !important;
+  }
+
+  .quickview-modal-overlay {
+    padding: 12px !important;
+  }
+
+  .quickview-modal-card {
+    width: 100% !important;
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 14px !important;
+  }
+
+  /* Footer Mobile Rhythm */
+  .maison-editorial-footer .footer-content-grid {
+    padding: 44px 18px 36px !important;
+    gap: 28px !important;
+  }
+
+  .footer-emblem-official {
+    width: 124px;
+  }
+
+  .bottom-legal-flex {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px;
+  }
+}
+
+/* Extra-Compact Phones (<= 380px) */
+@media (max-width: 380px) {
+  .hero-main-headline {
+    font-size: 2rem !important;
+  }
+
+  .trust-badges-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .mobile-sticky-pdp-bar {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+
+  .msp-add,
+  .msp-buy {
+    font-size: 0.64rem !important;
+    letter-spacing: 0.06em !important;
+    padding: 0 8px !important;
+  }
+}
