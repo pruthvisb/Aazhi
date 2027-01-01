@@ -746,8 +746,14 @@ export function StoreProvider({ children }) {
     return { url: data?.publicUrl };
   };
 
-  // Order Placement (validates & decrements stock; persists to Supabase via create_store_order RPC)
+  // Order Placement (requires signed-in Auth user; validates & decrements stock via create_store_order RPC)
   const placeOrder = async (orderData) => {
+    if (!user?.id) {
+      const msg = 'Please sign in to place an order.';
+      showToast(msg);
+      return { error: msg };
+    }
+
     // 1. Validate live stock quantities per SKU before placing order
     const qtyByProductId = {};
     for (const item of cart) {
@@ -774,7 +780,7 @@ export function StoreProvider({ children }) {
     const baseOrder = {
       orderId: orderNumber,
       customer: orderData.address?.name || user?.name || '',
-      email: orderData.email || user?.email || '',
+      email: user.email || orderData.email || '',
       phone: orderData.address?.phone || user?.phone || '',
       date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
       status: 'Placed',
@@ -1063,11 +1069,19 @@ export function StoreProvider({ children }) {
     setUser(mapped);
     setIsAuthModalOpen(false);
     if (signedInAsAdmin) {
+      try { sessionStorage.removeItem('aazhi_return_after_auth'); } catch {}
       setIsAdminMode(true);
       navigate('admin', null, null, { replace: true });
       showToast('Signed in to Aazhi Admin Console.');
     } else {
-      if (activeView === 'auth') {
+      let returnTarget = null;
+      try {
+        returnTarget = sessionStorage.getItem('aazhi_return_after_auth');
+        sessionStorage.removeItem('aazhi_return_after_auth');
+      } catch {}
+      if (returnTarget === 'checkout') {
+        navigate('checkout', null, null, { replace: true });
+      } else if (activeView === 'auth') {
         navigate('account', null, null, { replace: true });
       }
       showToast(`Welcome back, ${mapped.name}!`);
@@ -1092,7 +1106,14 @@ export function StoreProvider({ children }) {
       const mapped = mapSupabaseUser(data.session.user);
       setUser(mapped);
       setIsAuthModalOpen(false);
-      if (activeView === 'auth') {
+      let returnTarget = null;
+      try {
+        returnTarget = sessionStorage.getItem('aazhi_return_after_auth');
+        sessionStorage.removeItem('aazhi_return_after_auth');
+      } catch {}
+      if (returnTarget === 'checkout') {
+        navigate('checkout', null, null, { replace: true });
+      } else if (activeView === 'auth') {
         navigate('account', null, null, { replace: true });
       }
       showToast(`Welcome to Aazhi, ${mapped.name}!`);

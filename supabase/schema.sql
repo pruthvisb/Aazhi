@@ -180,6 +180,10 @@ declare
   v_coupon_code text;
   v_coupon record;
 begin
+  if auth.uid() is null then
+    raise exception 'Please sign in to place an order.';
+  end if;
+
   if jsonb_typeof(coalesce(p_items, '[]'::jsonb)) <> 'array'
      or jsonb_array_length(coalesce(p_items, '[]'::jsonb)) = 0 then
     raise exception 'Order must contain at least one item.';
@@ -212,7 +216,7 @@ begin
     v_order_number,
     auth.uid(),
     coalesce(p_order ->> 'customer_name', ''),
-    coalesce(p_order ->> 'customer_email', ''),
+    coalesce(nullif(auth.jwt() ->> 'email', ''), p_order ->> 'customer_email', ''),
     coalesce(p_order ->> 'customer_phone', ''),
     coalesce(p_order -> 'shipping_address', '{}'::jsonb),
     0,
@@ -313,7 +317,8 @@ begin
 end;
 $$;
 
-grant execute on function public.create_store_order(jsonb, jsonb) to anon, authenticated;
+revoke execute on function public.create_store_order(jsonb, jsonb) from anon, public;
+grant execute on function public.create_store_order(jsonb, jsonb) to authenticated;
 
 -- Authenticated users can read their own orders
 drop policy if exists "Users read own orders" on public.orders;

@@ -12,6 +12,7 @@ import {
   MapPin
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { supabase } from '../lib/supabase';
 
 const SAVED_CHECKOUT_KEY = 'aazhi_checkout_address_v1';
 
@@ -60,6 +61,7 @@ export default function CheckoutPage() {
     saveUserAddresses,
     navigate,
     user,
+    authLoading,
     showToast
   } = useStore();
 
@@ -87,13 +89,13 @@ export default function CheckoutPage() {
     } catch {}
   }, [formData]);
 
-  // Fill empty fields automatically when signed-in user profile loads
+  // Always sync checkout email to the signed-in account email
   useEffect(() => {
     if (!user) return;
     const firstAddr = user.addresses?.[0] || {};
     setFormData((prev) => ({
       fullName: prev.fullName || firstAddr.name || user.name || '',
-      email: prev.email || user.email || '',
+      email: user.email || '',
       phone: prev.phone || firstAddr.phone || user.phone || '',
       addressLine: prev.addressLine || firstAddr.addressLine || '',
       city: prev.city || firstAddr.city || '',
@@ -151,6 +153,36 @@ export default function CheckoutPage() {
   const [isPaymentActive, setIsPaymentActive] = useState(false);
   const [paymentError, setPaymentError] = useState('');
 
+  if (authLoading) {
+    return (
+      <div className="empty-checkout-page container-lux">
+        <Lock size={44} className="empty-icon" />
+        <h2>Checking your account...</h2>
+        <p>Please wait a moment while we verify your session.</p>
+      </div>
+    );
+  }
+
+  if (!user && !confirmedOrder) {
+    return (
+      <div className="empty-checkout-page container-lux">
+        <Lock size={48} className="empty-icon" />
+        <h2>Sign In to Checkout</h2>
+        <p>Please sign in or create an Aazhi account before placing your order. Your shopping bag stays saved.</p>
+        <button
+          type="button"
+          className="btn-lux-primary"
+          onClick={() => {
+            try { sessionStorage.setItem('aazhi_return_after_auth', 'checkout'); } catch {}
+            navigate('auth');
+          }}
+        >
+          Sign In / Create Account
+        </button>
+      </div>
+    );
+  }
+
   if (cart.length === 0 && !confirmedOrder) {
     if (isSubmitting || isPaymentActive) {
       return (
@@ -201,12 +233,24 @@ export default function CheckoutPage() {
         quantity: item.quantity
       }));
 
-      // 1. Create a verified Razorpay order FIRST (never clears cart or fakes confirmation if unavailable)
+      // 1. Create a verified Razorpay order FIRST (requires signed-in Supabase session token)
       let rzpData = null;
       try {
+        const sessionResp = supabase ? await supabase.auth.getSession() : { data: { session: null } };
+        const accessToken = sessionResp?.data?.session?.access_token || '';
+        if (!accessToken) {
+          const msg = 'Please sign in again before proceeding to payment.';
+          setPaymentError(msg);
+          showToast(msg);
+          return;
+        }
+
         const resp = await fetch('/api/create-razorpay-order', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`
+          },
           body: JSON.stringify({
             items: orderItemsPayload,
             couponCode: appliedCoupon || ''
@@ -502,15 +546,17 @@ export default function CheckoutPage() {
                 </div>
 
                 <div className="form-field-group">
-                  <label htmlFor="email">Email Address *</label>
+                  <label htmlFor="email">Account Email *</label>
                   <input
                     id="email"
                     type="email"
                     name="email"
                     required
-                    value={formData.email}
-                    onChange={handleInputChange}
+                    readOnly
+                    value={user?.email || formData.email}
+                    className="readonly-account-input"
                   />
+                  <small className="admin-field-hint">Linked to your signed-in Aazhi account.</small>
                 </div>
 
                 <div className="form-field-group">

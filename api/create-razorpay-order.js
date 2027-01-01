@@ -42,12 +42,26 @@ export default async function handler(req, res) {
   }
 
   try {
+    const supabaseAdmin = createClient(supabaseUrl, supabaseSecret);
+
+    // Require a verified signed-in Supabase session (no anonymous payment orders)
+    const authHeader = req.headers?.authorization || req.headers?.Authorization || '';
+    const bearerToken = typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
+      ? authHeader.slice(7).trim()
+      : '';
+    if (!bearerToken) {
+      return res.status(401).json({ error: 'Please sign in before proceeding to payment.' });
+    }
+    const { data: userData, error: authErr } = await supabaseAdmin.auth.getUser(bearerToken);
+    if (authErr || !userData?.user) {
+      return res.status(401).json({ error: 'Your session expired. Please sign in again to checkout.' });
+    }
+
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
     const orderNumber = body.order_number ? String(body.order_number).trim() : '';
     const items = Array.isArray(body.items) ? body.items : [];
     const couponCode = body.couponCode ? String(body.couponCode).trim().toUpperCase() : '';
 
-    const supabaseAdmin = createClient(supabaseUrl, supabaseSecret);
     let serverTotalInr = 0;
     let receipt = `aaz-${Date.now()}`;
 
