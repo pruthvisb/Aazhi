@@ -63,12 +63,9 @@ export default function Footer() {
         <div className="footer-nav-column">
           <h4>Shop</h4>
           <ul>
-            <li><button onClick={() => navigate('catalog', null, { category: 'Necklaces' })}>Necklaces</button></li>
-            <li><button onClick={() => navigate('catalog', null, { category: 'Pendants' })}>Pendants</button></li>
-            <li><button onClick={() => navigate('catalog', null, { category: 'Earrings' })}>Earrings</button></li>
-            <li><button onClick={() => navigate('catalog', null, { category: 'Rings' })}>Rings</button></li>
-            <li><button onClick={() => navigate('catalog', null, { category: 'Bracelets' })}>Bracelets</button></li>
-            <li><button onClick={() => navigate('catalog', null, { category: 'Bangles' })}>Bangles</button></li>
+            <li><button onClick={() => navigate('catalog', null, { category: 'Anti-Tarnish', collection: 'All' })}>Anti-Tarnish</button></li>
+            <li><button onClick={() => showToast('Artificial Flower collection is coming soon!')}>Artificial Flower (Coming Soon)</button></li>
+            <li><button onClick={() => showToast('Jewellery collection is coming soon!')}>Jewellery (Coming Soon)</button></li>
           </ul>
         </div>
 

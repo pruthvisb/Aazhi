@@ -166,60 +166,31 @@ export const INITIAL_PRODUCTS = [
 
 export const CATEGORIES_DATA = [
   {
-    id: 'Necklaces',
-    name: 'Necklaces',
-    count: '4 Designs',
-    image: '/assets/products/butterfly-charm-necklace-1.jpg',
+    id: 'Anti-Tarnish',
+    name: 'Anti-Tarnish',
+    count: 'Available Now',
+    image: '/assets/products/tulip-bloom-necklace-1.jpg',
     fallbackImage: '/assets/logo_emerald.jpg',
-    desc: 'Charm, Layered & Minimal Chains'
+    desc: 'Everyday & Festive Anti-Tarnish Pieces',
+    comingSoon: false
   },
   {
-    id: 'Earrings',
-    name: 'Earrings',
+    id: 'Artificial Flower',
+    name: 'Artificial Flower',
     count: 'Coming Soon',
-    image: 'https://images.unsplash.com/photo-1630019852942-f89202989a59?q=80&w=900&auto=format&fit=crop',
+    image: '/assets/logo_emerald.jpg',
     fallbackImage: '/assets/logo_emerald.jpg',
-    desc: 'Hoops, Drops, Studs & Danglers'
+    desc: 'Floral Accessories — Launching Soon',
+    comingSoon: true
   },
   {
-    id: 'Rings',
-    name: 'Rings',
+    id: 'Jewellery',
+    name: 'Jewellery',
     count: 'Coming Soon',
-    image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?q=80&w=900&auto=format&fit=crop',
+    image: '/assets/logo_emerald.jpg',
     fallbackImage: '/assets/logo_emerald.jpg',
-    desc: 'Solitaires, Bands & Statement Rings'
-  },
-  {
-    id: 'Bracelets',
-    name: 'Bracelets',
-    count: 'Coming Soon',
-    image: 'https://images.unsplash.com/photo-1611591475879-111100f28df0?q=80&w=900&auto=format&fit=crop',
-    fallbackImage: '/assets/logo_emerald.jpg',
-    desc: 'Tennis, Cuffs & Chain Bracelets'
-  },
-  {
-    id: 'Bangles',
-    name: 'Bangles',
-    count: 'Coming Soon',
-    image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?q=80&w=900&auto=format&fit=crop',
-    fallbackImage: '/assets/logo_emerald.jpg',
-    desc: 'Traditional & Contemporary Bangles'
-  },
-  {
-    id: 'Pendants',
-    name: 'Pendants',
-    count: '2 Designs',
-    image: '/assets/products/emerald-bezel-pendant-1.jpg',
-    fallbackImage: '/assets/logo_emerald.jpg',
-    desc: 'Floral & Solitaire Pendants'
-  },
-  {
-    id: 'Jewellery Sets',
-    name: 'Jewellery Sets',
-    count: 'Coming Soon',
-    image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?q=80&w=900&auto=format&fit=crop',
-    fallbackImage: '/assets/logo_emerald.jpg',
-    desc: 'Curated Festive & Gifting Sets'
+    desc: 'More Jewellery Styles — Coming Soon',
+    comingSoon: true
   }
 ];
 

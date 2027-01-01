@@ -19,8 +19,12 @@ export default function ProductListingPage() {
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
       // Category filter
-      if (catalogFilters.category !== 'All' && p.category !== catalogFilters.category) {
-        return false;
+      if (catalogFilters.category !== 'All') {
+        if (catalogFilters.category === 'Anti-Tarnish') {
+          if (p.category === 'Artificial Flower') return false;
+        } else if (p.category !== catalogFilters.category) {
+          return false;
+        }
       }
       // Collection filter
       if (catalogFilters.collection !== 'All') {
@@ -339,7 +343,7 @@ export default function ProductListingPage() {
               <div className="filter-group-card">
                 <h4>Category</h4>
                 <div className="filter-options-list">
-                  {['All', 'Necklaces', 'Earrings', 'Rings', 'Bracelets', 'Bangles', 'Pendants', 'Jewellery Sets'].map((cat) => (
+                  {['All', 'Anti-Tarnish', 'Artificial Flower', 'Jewellery'].map((cat) => (
                     <label key={cat} className="filter-radio-label">
                       <input
                         type="radio"
