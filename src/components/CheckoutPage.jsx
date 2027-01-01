@@ -531,7 +531,7 @@ export default function CheckoutPage() {
           {/* Right Column: Order Review & Summary */}
           <div className="checkout-summary-column">
             <div className="checkout-summary-sticky-card">
-              <h3>Order Summary ({cart.length} Pieces)</h3>
+              <h3>Order Summary ({cart.length} {cart.length === 1 ? 'Piece' : 'Pieces'})</h3>
 
               <div className="summary-items-scroll">
                 {cart.map((item) => {
