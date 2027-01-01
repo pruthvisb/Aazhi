@@ -10,7 +10,8 @@ import {
   Sparkles,
   ShoppingBag,
   Plus,
-  Minus
+  Minus,
+  AlertCircle
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
@@ -66,6 +67,7 @@ export default function CheckoutPage() {
   const [confirmedOrder, setConfirmedOrder] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPaymentActive, setIsPaymentActive] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
 
   if (cart.length === 0 && !confirmedOrder) {
     if (isSubmitting || isPaymentActive) {
@@ -96,84 +98,75 @@ export default function CheckoutPage() {
 
   const handleCompleteOrder = async (e) => {
     e.preventDefault();
+    setPaymentError('');
     if (!formData.fullName || !formData.email || !formData.phone || !formData.addressLine || !formData.pincode) {
+      setPaymentError('Please complete all required delivery fields.');
       showToast('Please complete all required delivery fields.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      // 1. Snapshot items before placeOrder clears cart (fallback lookup if RPC isn't deployed yet)
       const orderItemsPayload = cart.map((item) => ({
         id: item.product.dbId || item.product.id,
         slug: item.product.slug || item.product.id,
         quantity: item.quantity
       }));
 
-      // 2. Create order (atomic stock lock + server-computed price in Supabase RPC)
-      const order = await placeOrder({
-        email: formData.email,
-        address: {
-          name: formData.fullName,
-          addressLine: formData.addressLine,
-          city: formData.city,
-          state: formData.state,
-          pincode: formData.pincode,
-          phone: formData.phone
-        },
-        paymentMethod: paymentMethod === 'upi' ? 'UPI (GPay / PhonePe / Paytm)' : 'Credit / Debit Card'
-      });
-      if (!order || order.error) {
-        return;
-      }
-
-      // 3. Request verified Razorpay order from server API
+      // 1. Create a verified Razorpay order FIRST (never clears cart or fakes confirmation if unavailable)
       let rzpData = null;
       try {
         const resp = await fetch('/api/create-razorpay-order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(
-            order.persisted
-              ? { order_number: order.orderId }
-              : { items: orderItemsPayload, couponCode: appliedCoupon || '' }
-          )
+          body: JSON.stringify({
+            items: orderItemsPayload,
+            couponCode: appliedCoupon || ''
+          })
         });
-        if (resp.ok) {
-          rzpData = await resp.json();
-        } else {
-          const errBody = await resp.json().catch(() => ({}));
-          if (resp.status === 503 || errBody?.configured === false) {
-            showToast('Order recorded with payment pending. Add Razorpay keys in Vercel to launch online checkout.');
-            setConfirmedOrder({ ...order, paymentStatus: 'pending' });
-            return;
+
+        const contentType = resp.headers.get('content-type') || '';
+        const body = contentType.includes('application/json')
+          ? await resp.json().catch(() => ({}))
+          : null;
+
+        if (!resp.ok || !body?.orderId || !body?.keyId) {
+          let msg = body?.error || '';
+          if (resp.status === 404 && !contentType.includes('application/json')) {
+            msg = 'Payment API is not running in this environment. Test checkout on your deployed Vercel URL (or via "vercel dev").';
+          } else if (resp.status === 503) {
+            msg = body?.error || 'Razorpay keys are not configured on Vercel yet. Add RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET and redeploy.';
+          } else if (!msg) {
+            msg = `Unable to start Razorpay payment (HTTP ${resp.status}).`;
           }
-          showToast(errBody?.error || 'Could not start Razorpay checkout. Order saved as pending.');
-          setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+          setPaymentError(msg);
+          showToast(msg);
           return;
         }
+        rzpData = body;
       } catch {
-        // Plain local Vite dev server without /api serverless runtime
-        showToast('Order recorded with payment pending (online payment API unavailable in this environment).');
-        setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+        const msg = 'Could not reach the payment server. Check your connection or test on your deployed Vercel URL.';
+        setPaymentError(msg);
+        showToast(msg);
         return;
       }
 
-      // 4. Load Razorpay Checkout script dynamically
+      // 2. Load Razorpay Checkout script dynamically
       const scriptLoaded = await loadRazorpayScript();
       if (!scriptLoaded || !window.Razorpay) {
-        showToast('Could not load Razorpay Checkout. Please check your connection.');
-        setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+        const msg = 'Could not load Razorpay Checkout window. Check your internet connection or ad blocker.';
+        setPaymentError(msg);
+        showToast(msg);
         return;
       }
 
-      // 5. Open Razorpay Checkout modal
+      // 3. Open Razorpay Checkout modal BEFORE clearing cart or confirming order
       const options = {
         key: rzpData.keyId,
         amount: rzpData.amount,
         currency: rzpData.currency || 'INR',
         name: 'AAZHI',
-        description: `Order #${order.orderId} — Your ocean, your elegance`,
+        description: 'Your ocean, your elegance',
         image: '/assets/logo_emerald.jpg',
         order_id: rzpData.orderId,
         prefill: {
@@ -186,6 +179,28 @@ export default function CheckoutPage() {
         },
         handler: async (paymentResponse) => {
           try {
+            // 4. Record the order atomically inside Supabase now that Razorpay succeeded
+            const order = await placeOrder({
+              email: formData.email,
+              address: {
+                name: formData.fullName,
+                addressLine: formData.addressLine,
+                city: formData.city,
+                state: formData.state,
+                pincode: formData.pincode,
+                phone: formData.phone
+              },
+              paymentMethod: paymentMethod === 'upi' ? 'UPI (GPay / PhonePe / Paytm)' : 'Credit / Debit Card'
+            });
+
+            if (!order || order.error) {
+              const urgentMsg = `${order?.error || 'Order save error'} Payment ID: ${paymentResponse.razorpay_payment_id}. Contact aazhi.in.contact@gmail.com immediately.`;
+              setPaymentError(urgentMsg);
+              showToast(urgentMsg);
+              return;
+            }
+
+            // 5. Verify HMAC signature + exact amount against Razorpay API & mark paid
             const verifyResp = await fetch('/api/verify-razorpay-payment', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -203,12 +218,16 @@ export default function CheckoutPage() {
                 paymentId: verifyData.razorpay_payment_id || paymentResponse.razorpay_payment_id
               });
             } else {
-              showToast(verifyData?.error || 'Payment verification failed. Contact support with your Order ID.');
-              setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+              const msg = verifyData?.error || `Payment verification failed. Contact support with Order #${order.orderId} & Payment ID ${paymentResponse.razorpay_payment_id}.`;
+              showToast(msg);
+              setConfirmedOrder({
+                ...order,
+                paymentStatus: 'pending',
+                paymentId: paymentResponse.razorpay_payment_id
+              });
             }
           } catch {
-            showToast('Unable to verify payment right now. Contact support with your Order ID.');
-            setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+            showToast(`Unable to verify payment right now. Save Payment ID: ${paymentResponse.razorpay_payment_id}.`);
           } finally {
             setIsPaymentActive(false);
           }
@@ -216,8 +235,7 @@ export default function CheckoutPage() {
         modal: {
           ondismiss: () => {
             setIsPaymentActive(false);
-            showToast('Payment cancelled — your order remains pending.');
-            setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+            showToast('Payment cancelled — your bag is still saved.');
           }
         }
       };
@@ -225,8 +243,9 @@ export default function CheckoutPage() {
       const razorpayInstance = new window.Razorpay(options);
       razorpayInstance.on('payment.failed', (failResp) => {
         setIsPaymentActive(false);
-        showToast(failResp?.error?.description || 'Payment failed. Please retry or contact support.');
-        setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+        const msg = failResp?.error?.description || 'Payment failed. Please try again.';
+        setPaymentError(msg);
+        showToast(msg);
       });
       setIsPaymentActive(true);
       razorpayInstance.open();
@@ -582,12 +601,19 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
+              {paymentError && (
+                <div className="auth-feedback-banner error" role="alert" style={{ marginBottom: '12px' }}>
+                  <AlertCircle size={16} />
+                  <span>{paymentError}</span>
+                </div>
+              )}
+
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isPaymentActive}
                 className="btn-complete-order"
               >
-                {isSubmitting ? 'Placing Order...' : `Place Order (₹${orderTotal.toLocaleString('en-IN')})`}
+                {isSubmitting ? 'Starting Payment...' : `Pay ₹${orderTotal.toLocaleString('en-IN')} via Razorpay`}
               </button>
 
               <div className="checkout-guarantee-note">
