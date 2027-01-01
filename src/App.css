@@ -4308,6 +4308,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .form-field-group.full-width {
@@ -4329,6 +4330,9 @@
   font-size: 0.82rem;
   outline: none;
   background: #fff;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .shipping-option-card {
@@ -6690,7 +6694,7 @@
 
 @media (max-width: 960px) {
   .admin-pro-wrapper {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .admin-sidebar-nav {
     flex-direction: row;
@@ -6698,10 +6702,11 @@
   }
   .admin-overview-panels,
   .admin-two-col {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .admin-pro-main {
     padding: 20px 16px;
+    min-width: 0;
   }
 }
 
@@ -9956,6 +9961,8 @@ a.contact-detail-card:hover {
   /* Checkout & Order Confirmation */
   .checkout-page-wrapper {
     padding: 20px 0 44px !important;
+    width: 100%;
+    overflow-x: hidden;
   }
 
   .checkout-top-header {
@@ -9964,17 +9971,65 @@ a.contact-detail-card:hover {
   }
 
   .checkout-layout-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
     gap: 18px !important;
+    width: 100%;
+    max-width: 100%;
+    justify-items: center;
+  }
+
+  .checkout-steps-column,
+  .checkout-summary-column {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
   }
 
   .checkout-card-box,
   .checkout-summary-sticky-card {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    position: static;
     padding: 18px 14px !important;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .checkout-form-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+  }
+
+  .form-field-group,
+  .form-field-group.full-width {
+    grid-column: 1 / -1 !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .form-field-group input,
+  .form-field-group select,
+  .form-field-group textarea {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .shipping-option-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
   }
 
   .summary-item-row {
     gap: 10px;
     align-items: flex-start;
+  }
+
+  .summary-item-meta {
+    min-width: 0;
   }
 
   .summary-item-price {
@@ -10015,56 +10070,195 @@ a.contact-detail-card:hover {
     min-height: 46px;
   }
 
-  /* Admin Console on Phone (smooth horizontal table scroll & bottom-sheet modals) */
-  .admin-pro-main {
-    padding: 16px 12px !important;
-    min-width: 0;
+  /* Admin Console on Phone — compact top header, pill nav, swipeable tables & bottom-sheet modals */
+  .admin-gate-wrapper {
+    padding: 28px 14px 90px;
+    min-height: 60vh;
+  }
+
+  .admin-gate-card {
+    padding: 28px 20px;
+    border-radius: 12px;
+  }
+
+  .admin-pro-wrapper {
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+    max-width: 100%;
+    min-height: auto;
     overflow-x: hidden;
+    padding-bottom: 84px;
+  }
+
+  .admin-pro-sidebar {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 14px 12px 10px !important;
+    gap: 10px !important;
+  }
+
+  .admin-sidebar-brand {
+    padding: 0 2px 10px !important;
+    gap: 10px;
+  }
+
+  .admin-sidebar-brand strong {
+    font-size: 0.86rem;
   }
 
   .admin-sidebar-nav {
+    flex-direction: row;
+    flex-wrap: nowrap;
     gap: 6px;
-    padding-bottom: 6px;
+    width: 100%;
+    padding-bottom: 2px;
+    overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
 
-  .admin-sidebar-nav button {
+  .admin-sidebar-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .admin-side-btn {
     white-space: nowrap;
     flex-shrink: 0;
+    padding: 9px 12px !important;
+    font-size: 0.76rem !important;
+    min-height: 40px;
+  }
+
+  .admin-sidebar-footer {
+    flex-direction: row !important;
+    gap: 8px;
+    padding-top: 8px !important;
+  }
+
+  .admin-sidebar-footer .admin-side-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 8px 10px !important;
+    font-size: 0.74rem !important;
+    min-height: 38px;
+  }
+
+  .admin-pro-main {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 16px 12px 28px !important;
+    overflow-x: hidden;
+  }
+
+  .admin-pro-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .admin-pro-topbar h1 {
+    font-size: 1.5rem;
+  }
+
+  .admin-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .btn-add-product,
+  .btn-exit-admin {
+    flex: 1 1 140px;
+    justify-content: center;
+    min-height: 42px;
+    font-size: 0.74rem;
+    padding: 10px 14px;
+  }
+
+  .admin-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin-bottom: 16px;
+  }
+
+  .metric-card-lux {
+    padding: 14px 12px !important;
+  }
+
+  .admin-panel-card {
+    padding: 16px 14px !important;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .admin-bar-row {
+    grid-template-columns: 98px minmax(0, 1fr) 32px;
+    gap: 8px;
+    font-size: 0.75rem;
+  }
+
+  .admin-quick-actions {
+    grid-template-columns: 1fr !important;
+    gap: 8px;
+  }
+
+  .admin-quick-actions button {
+    min-height: 44px;
+    justify-content: flex-start;
   }
 
   .admin-table-card {
+    display: block;
     width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
     overflow-x: auto !important;
     -webkit-overflow-scrolling: touch;
   }
 
   .admin-data-table {
-    min-width: 640px;
+    min-width: 600px;
+    width: 100%;
   }
 
   .admin-toolbar {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
+    padding: 12px 14px;
   }
 
   .admin-search-box,
   .admin-toolbar .admin-select {
     width: 100%;
     min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .admin-coupon-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
 
   .admin-modal-overlay {
-    padding: 10px !important;
+    padding: 0 !important;
     align-items: flex-end !important;
   }
 
   .admin-modal-card {
-    border-radius: 14px 14px 0 0 !important;
-    max-height: 88vh;
-    padding: 20px 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 16px 16px 0 0 !important;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 20px 16px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .admin-shipping-head {
@@ -10079,7 +10273,7 @@ a.contact-detail-card:hover {
   .admin-shipping-actions button {
     flex: 1;
     justify-content: center;
-    min-height: 38px;
+    min-height: 40px;
   }
 
   /* Customer Account on Phone */
