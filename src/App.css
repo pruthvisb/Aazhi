@@ -8771,6 +8771,56 @@
   display: block;
 }
 
+/* Saved Address Quick-Pick Chips inside Checkout */
+.saved-addresses-picker {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.saved-addr-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #556660;
+  margin-bottom: 8px;
+}
+
+.saved-addr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.saved-addr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 20px;
+  border: 1px solid rgba(5, 46, 35, 0.2);
+  background: #F4F6F3;
+  color: #052E23;
+  font-size: 0.75rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.saved-addr-chip.active {
+  background: #052E23;
+  border-color: #052E23;
+  color: #F4F6F3;
+}
+
+.checkout-rzp-note {
+  margin-top: 12px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #556660;
+}
+
 .checkout-qty-stepper button {
   display: inline-flex;
   align-items: center;

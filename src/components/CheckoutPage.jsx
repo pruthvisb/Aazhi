@@ -1,19 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ShieldCheck, 
   CheckCircle2, 
   ArrowLeft, 
   Lock, 
   Truck, 
-  CreditCard, 
-  QrCode, 
-  Sparkles,
   ShoppingBag,
   Plus,
   Minus,
-  AlertCircle
+  AlertCircle,
+  MapPin
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+
+const SAVED_CHECKOUT_KEY = 'aazhi_checkout_address_v1';
+
+function readSavedCheckout() {
+  try {
+    const raw = localStorage.getItem(SAVED_CHECKOUT_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
 
 function loadRazorpayScript() {
   return new Promise((resolve) => {
@@ -48,22 +57,95 @@ export default function CheckoutPage() {
     getProductStock,
     getProductQtyInCart,
     placeOrder,
+    saveUserAddresses,
     navigate,
     user,
     showToast
   } = useStore();
 
-  const [formData, setFormData] = useState({
-    fullName: user?.name || '',
-    email: user?.email || '',
-    phone: user?.phone || '',
-    addressLine: user?.addresses?.[0]?.addressLine || '',
-    city: user?.addresses?.[0]?.city || '',
-    state: user?.addresses?.[0]?.state || '',
-    pincode: user?.addresses?.[0]?.pincode || ''
+  const [formData, setFormData] = useState(() => {
+    const saved = readSavedCheckout();
+    const firstAddr = user?.addresses?.[0] || {};
+    return {
+      fullName: saved.fullName || firstAddr.name || user?.name || '',
+      email: saved.email || user?.email || '',
+      phone: saved.phone || firstAddr.phone || user?.phone || '',
+      addressLine: saved.addressLine || firstAddr.addressLine || '',
+      city: saved.city || firstAddr.city || '',
+      state: saved.state || firstAddr.state || '',
+      pincode: saved.pincode || firstAddr.pincode || ''
+    };
   });
 
-  const [paymentMethod, setPaymentMethod] = useState('upi'); // 'upi' | 'card'
+  // Persist checkout contact/address locally as the user enters it
+  useEffect(() => {
+    try {
+      const hasAny = Object.values(formData).some((v) => String(v || '').trim() !== '');
+      if (hasAny) {
+        localStorage.setItem(SAVED_CHECKOUT_KEY, JSON.stringify(formData));
+      }
+    } catch {}
+  }, [formData]);
+
+  // Fill empty fields automatically when signed-in user profile loads
+  useEffect(() => {
+    if (!user) return;
+    const firstAddr = user.addresses?.[0] || {};
+    setFormData((prev) => ({
+      fullName: prev.fullName || firstAddr.name || user.name || '',
+      email: prev.email || user.email || '',
+      phone: prev.phone || firstAddr.phone || user.phone || '',
+      addressLine: prev.addressLine || firstAddr.addressLine || '',
+      city: prev.city || firstAddr.city || '',
+      state: prev.state || firstAddr.state || '',
+      pincode: prev.pincode || firstAddr.pincode || ''
+    }));
+  }, [user]);
+
+  const savedAddresses = Array.isArray(user?.addresses) ? user.addresses : [];
+
+  const handleSelectSavedAddress = (addr) => {
+    setFormData((prev) => ({
+      ...prev,
+      fullName: addr.name || prev.fullName,
+      phone: addr.phone || prev.phone,
+      addressLine: addr.addressLine || '',
+      city: addr.city || '',
+      state: addr.state || '',
+      pincode: addr.pincode || ''
+    }));
+  };
+
+  const persistAddressToAccount = async (details) => {
+    if (!user?.id || !saveUserAddresses) return;
+    const cleanLine = (details.addressLine || '').trim().toLowerCase();
+    const cleanPin = (details.pincode || '').trim();
+    if (!cleanLine || !cleanPin) return;
+
+    const existing = Array.isArray(user.addresses) ? user.addresses : [];
+    const alreadyExists = existing.some(
+      (a) =>
+        (a.addressLine || '').trim().toLowerCase() === cleanLine &&
+        (a.pincode || '').trim() === cleanPin
+    );
+    if (alreadyExists) return;
+
+    const nextAddresses = [
+      {
+        id: `addr-${Date.now()}`,
+        label: existing.length === 0 ? 'Home' : `Address ${existing.length + 1}`,
+        name: details.fullName.trim(),
+        phone: details.phone.trim(),
+        addressLine: details.addressLine.trim(),
+        city: details.city.trim(),
+        state: details.state.trim(),
+        pincode: cleanPin
+      },
+      ...existing
+    ];
+    await saveUserAddresses(nextAddresses).catch(() => {});
+  };
+
   const [confirmedOrder, setConfirmedOrder] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPaymentActive, setIsPaymentActive] = useState(false);
@@ -104,6 +186,12 @@ export default function CheckoutPage() {
       showToast('Please complete all required delivery fields.');
       return;
     }
+
+    // Save address immediately (localStorage + Supabase account when signed in)
+    try {
+      localStorage.setItem(SAVED_CHECKOUT_KEY, JSON.stringify(formData));
+    } catch {}
+    persistAddressToAccount(formData);
 
     setIsSubmitting(true);
     try {
@@ -190,7 +278,7 @@ export default function CheckoutPage() {
                 pincode: formData.pincode,
                 phone: formData.phone
               },
-              paymentMethod: paymentMethod === 'upi' ? 'UPI (GPay / PhonePe / Paytm)' : 'Credit / Debit Card'
+              paymentMethod: 'Online Payment (Razorpay)'
             });
 
             if (!order || order.error) {
@@ -376,6 +464,30 @@ export default function CheckoutPage() {
                 <h3>Delivery Address</h3>
               </div>
 
+              {savedAddresses.length > 0 && (
+                <div className="saved-addresses-picker">
+                  <span className="saved-addr-label">Saved Addresses:</span>
+                  <div className="saved-addr-chips">
+                    {savedAddresses.map((addr, idx) => {
+                      const active =
+                        formData.addressLine === addr.addressLine &&
+                        formData.pincode === addr.pincode;
+                      return (
+                        <button
+                          key={addr.id || idx}
+                          type="button"
+                          className={`saved-addr-chip ${active ? 'active' : ''}`}
+                          onClick={() => handleSelectSavedAddress(addr)}
+                        >
+                          <MapPin size={12} />
+                          <span>{addr.label || 'Saved'} — {addr.city || addr.pincode}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div className="checkout-form-grid">
                 <div className="form-field-group full-width">
                   <label htmlFor="fullName">Full Name *</label>
@@ -481,50 +593,9 @@ export default function CheckoutPage() {
                 </div>
                 <span className="ship-cost">By Location</span>
               </div>
-            </div>
-
-            {/* Step 3: Payment Method */}
-            <div className="checkout-card-box">
-              <div className="card-box-header">
-                <span className="step-num">3</span>
-                <h3>Select Payment Method</h3>
-              </div>
-
-              <div className="payment-options-group">
-                <label className={`payment-option-tile ${paymentMethod === 'upi' ? 'selected' : ''}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="upi"
-                    checked={paymentMethod === 'upi'}
-                    onChange={() => setPaymentMethod('upi')}
-                  />
-                  <div className="payment-tile-body">
-                    <div className="tile-title-row">
-                      <QrCode size={18} />
-                      <strong>UPI (Google Pay, PhonePe, Paytm, BHIM)</strong>
-                    </div>
-                    <p>Instant QR code scan or direct UPI ID payment with zero transaction fees.</p>
-                  </div>
-                </label>
-
-                <label className={`payment-option-tile ${paymentMethod === 'card' ? 'selected' : ''}`}>
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="card"
-                    checked={paymentMethod === 'card'}
-                    onChange={() => setPaymentMethod('card')}
-                  />
-                  <div className="payment-tile-body">
-                    <div className="tile-title-row">
-                      <CreditCard size={18} />
-                      <strong>Credit / Debit Card</strong>
-                    </div>
-                    <p>Visa, MasterCard, RuPay &amp; American Express supported.</p>
-                  </div>
-                </label>
-              </div>
+              <p className="checkout-rzp-note">
+                Choose UPI (GPay, PhonePe, Paytm), Debit/Credit Card, or Netbanking in the secure Razorpay window on the next step.
+              </p>
             </div>
           </div>
 
