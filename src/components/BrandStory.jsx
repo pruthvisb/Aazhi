@@ -65,7 +65,7 @@ export default function BrandStory() {
           <div className="pillar-tile">
             <div className="pillar-icon-ring"><Eye size={18} /></div>
             <h4>Thoughtfully Selected</h4>
-            <p>Anti-tarnish jewellery and artificial flower accessories chosen with care.</p>
+            <p>Anti-tarnish, jewellery and artificial flower accessories chosen with care.</p>
           </div>
           <div className="pillar-tile">
             <div className="pillar-icon-ring"><Compass size={18} /></div>

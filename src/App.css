@@ -10469,3 +10469,118 @@ a.contact-detail-card:hover {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* Enlarged, Auto-Rotating Hero Featured Piece Card */
+.hero-featured-piece-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  min-width: 340px;
+  max-width: 390px;
+  padding: 20px 22px;
+}
+
+.hero-featured-swap-inner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  animation: featuredSwapFade 0.45s var(--ease-lux);
+}
+
+.hero-featured-piece-card .piece-card-thumb {
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 0;
+  background: #FFFFFF;
+  border: 1px solid rgba(200, 168, 112, 0.45);
+}
+
+.hero-featured-piece-card .piece-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-featured-piece-card .piece-badge {
+  font-size: 0.64rem;
+  letter-spacing: 0.16em;
+  color: #C8A870;
+}
+
+.hero-featured-piece-card .piece-title {
+  font-size: 1.08rem;
+  line-height: 1.3;
+  margin: 4px 0 6px;
+}
+
+.hero-featured-piece-card .current-price {
+  font-size: 1.18rem;
+  color: #E2CFA7;
+}
+
+.hero-featured-piece-card .old-price {
+  font-size: 0.85rem;
+  margin-left: 8px;
+  color: rgba(230, 236, 232, 0.55);
+  text-decoration: line-through;
+}
+
+.piece-dots-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.piece-dot {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(230, 236, 232, 0.25);
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.piece-dot.active {
+  width: 28px;
+  background: #C8A870;
+}
+
+@keyframes featuredSwapFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-featured-piece-card {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    padding: 16px;
+  }
+
+  .hero-featured-swap-inner {
+    gap: 14px;
+  }
+
+  .hero-featured-piece-card .piece-card-thumb {
+    width: 78px;
+    height: 78px;
+  }
+
+  .hero-featured-piece-card .piece-title {
+    font-size: 0.96rem;
+  }
+
+  .hero-featured-piece-card .current-price {
+    font-size: 1.05rem;
+  }
+}

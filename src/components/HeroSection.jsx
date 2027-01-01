@@ -8,11 +8,26 @@ import { TiltCard3D } from './ScrollScene3D';
  * Multi-plane parallax driven simultaneously by mouse scroll and pointer position.
  */
 export default function HeroSection() {
-  const { navigate } = useStore();
+  const { navigate, products } = useStore();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
   const [scrollOffset, setScrollOffset] = useState(0);
+  const [featuredIdx, setFeaturedIdx] = useState(0);
+  const [featuredPaused, setFeaturedPaused] = useState(false);
   const heroRef = useRef(null);
+
+  const featuredList = (products || []).filter((p) => p?.id && p?.primaryImage);
+  const safeFeaturedIdx = featuredList.length > 0 ? featuredIdx % featuredList.length : 0;
+  const featuredProduct = featuredList[safeFeaturedIdx] || null;
+
+  // Rotate the Featured Piece card every 60 seconds (pauses on hover)
+  useEffect(() => {
+    if (featuredPaused || featuredList.length <= 1) return;
+    const timer = setInterval(() => {
+      setFeaturedIdx((prev) => (prev + 1) % featuredList.length);
+    }, 60000);
+    return () => clearInterval(timer);
+  }, [featuredPaused, featuredList.length]);
 
   const SLIDES = [
     {
@@ -183,27 +198,63 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* Front-Z Floating 3D Tilt Featured Card */}
-        <div className="hero-3d-front" style={{ transform: cardScrollTransform }}>
-          <TiltCard3D maxTilt={11}>
-            <div
-              className="hero-featured-piece-card"
-              onClick={() => navigate('product-detail', 'tulip-bloom-beaded-necklace')}
-            >
-              <div className="piece-card-thumb depth-z-sm">
-                <img src="/assets/products/tulip-bloom-necklace-1.jpg" alt="Tulip Bloom Beaded Necklace" />
-              </div>
-              <div className="piece-card-info depth-z-md">
-                <span className="piece-badge">FEATURED PIECE</span>
-                <h4 className="piece-title">Tulip Bloom Beaded Necklace</h4>
-                <div className="piece-pricing">
-                  <span className="current-price">₹799</span>
+        {/* Front-Z Floating 3D Tilt Featured Card (live from Supabase, rotates every 60s) */}
+        {featuredProduct && (
+          <div
+            className="hero-3d-front"
+            style={{ transform: cardScrollTransform }}
+            onMouseEnter={() => setFeaturedPaused(true)}
+            onMouseLeave={() => setFeaturedPaused(false)}
+          >
+            <TiltCard3D maxTilt={11}>
+              <div
+                className="hero-featured-piece-card"
+                onClick={() => navigate('product-detail', featuredProduct.id)}
+              >
+                <div key={featuredProduct.id} className="hero-featured-swap-inner">
+                  <div className="piece-card-thumb depth-z-sm">
+                    <img
+                      src={featuredProduct.primaryImage}
+                      alt={featuredProduct.name}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = '/assets/logo_emerald.jpg';
+                      }}
+                    />
+                  </div>
+                  <div className="piece-card-info depth-z-md">
+                    <span className="piece-badge">FEATURED PIECE</span>
+                    <h4 className="piece-title">{featuredProduct.name}</h4>
+                    <div className="piece-pricing">
+                      <span className="current-price">
+                        ₹{Number(featuredProduct.price || 0).toLocaleString('en-IN')}
+                      </span>
+                      {featuredProduct.originalPrice > featuredProduct.price && (
+                        <span className="old-price">
+                          ₹{Number(featuredProduct.originalPrice).toLocaleString('en-IN')}
+                        </span>
+                      )}
+                    </div>
+                    <span className="piece-view-link">Explore Design &rarr;</span>
+                  </div>
                 </div>
-                <span className="piece-view-link">Explore Design &rarr;</span>
+                {featuredList.length > 1 && (
+                  <div className="piece-dots-row" onClick={(e) => e.stopPropagation()}>
+                    {featuredList.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-label={`Show ${item.name}`}
+                        className={`piece-dot ${idx === safeFeaturedIdx ? 'active' : ''}`}
+                        onClick={() => setFeaturedIdx(idx)}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          </TiltCard3D>
-        </div>
+            </TiltCard3D>
+          </div>
+        )}
       </div>
     </section>
   );
