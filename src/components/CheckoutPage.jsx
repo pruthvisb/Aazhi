@@ -14,6 +14,27 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
+function loadRazorpayScript() {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(true), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export default function CheckoutPage() {
   const {
     cart,
@@ -44,8 +65,18 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState('upi'); // 'upi' | 'card'
   const [confirmedOrder, setConfirmedOrder] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isPaymentActive, setIsPaymentActive] = useState(false);
 
   if (cart.length === 0 && !confirmedOrder) {
+    if (isSubmitting || isPaymentActive) {
+      return (
+        <div className="empty-checkout-page container-lux">
+          <Lock size={44} className="empty-icon" />
+          <h2>Opening Secure Payment...</h2>
+          <p>Please complete your payment in the Razorpay window. Do not close or refresh this page.</p>
+        </div>
+      );
+    }
     return (
       <div className="empty-checkout-page container-lux">
         <ShoppingBag size={56} className="empty-icon" />
@@ -72,6 +103,14 @@ export default function CheckoutPage() {
 
     setIsSubmitting(true);
     try {
+      // 1. Snapshot items before placeOrder clears cart (fallback lookup if RPC isn't deployed yet)
+      const orderItemsPayload = cart.map((item) => ({
+        id: item.product.dbId || item.product.id,
+        slug: item.product.slug || item.product.id,
+        quantity: item.quantity
+      }));
+
+      // 2. Create order (atomic stock lock + server-computed price in Supabase RPC)
       const order = await placeOrder({
         email: formData.email,
         address: {
@@ -84,9 +123,113 @@ export default function CheckoutPage() {
         },
         paymentMethod: paymentMethod === 'upi' ? 'UPI (GPay / PhonePe / Paytm)' : 'Credit / Debit Card'
       });
-      if (order && !order.error) {
-        setConfirmedOrder(order);
+      if (!order || order.error) {
+        return;
       }
+
+      // 3. Request verified Razorpay order from server API
+      let rzpData = null;
+      try {
+        const resp = await fetch('/api/create-razorpay-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            order.persisted
+              ? { order_number: order.orderId }
+              : { items: orderItemsPayload, couponCode: appliedCoupon || '' }
+          )
+        });
+        if (resp.ok) {
+          rzpData = await resp.json();
+        } else {
+          const errBody = await resp.json().catch(() => ({}));
+          if (resp.status === 503 || errBody?.configured === false) {
+            showToast('Order recorded with payment pending. Add Razorpay keys in Vercel to launch online checkout.');
+            setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+            return;
+          }
+          showToast(errBody?.error || 'Could not start Razorpay checkout. Order saved as pending.');
+          setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+          return;
+        }
+      } catch {
+        // Plain local Vite dev server without /api serverless runtime
+        showToast('Order recorded with payment pending (online payment API unavailable in this environment).');
+        setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+        return;
+      }
+
+      // 4. Load Razorpay Checkout script dynamically
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded || !window.Razorpay) {
+        showToast('Could not load Razorpay Checkout. Please check your connection.');
+        setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+        return;
+      }
+
+      // 5. Open Razorpay Checkout modal
+      const options = {
+        key: rzpData.keyId,
+        amount: rzpData.amount,
+        currency: rzpData.currency || 'INR',
+        name: 'AAZHI',
+        description: `Order #${order.orderId} — Your ocean, your elegance`,
+        image: '/assets/logo_emerald.jpg',
+        order_id: rzpData.orderId,
+        prefill: {
+          name: formData.fullName,
+          email: formData.email,
+          contact: formData.phone
+        },
+        theme: {
+          color: '#052E23'
+        },
+        handler: async (paymentResponse) => {
+          try {
+            const verifyResp = await fetch('/api/verify-razorpay-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                ...paymentResponse,
+                order_number: order.orderId
+              })
+            });
+            const verifyData = await verifyResp.json().catch(() => ({}));
+            if (verifyResp.ok && verifyData.verified) {
+              showToast(`Payment verified! Order #${order.orderId} is confirmed.`);
+              setConfirmedOrder({
+                ...order,
+                paymentStatus: 'paid',
+                paymentId: verifyData.razorpay_payment_id || paymentResponse.razorpay_payment_id
+              });
+            } else {
+              showToast(verifyData?.error || 'Payment verification failed. Contact support with your Order ID.');
+              setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+            }
+          } catch {
+            showToast('Unable to verify payment right now. Contact support with your Order ID.');
+            setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+          } finally {
+            setIsPaymentActive(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setIsPaymentActive(false);
+            showToast('Payment cancelled — your order remains pending.');
+            setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+          }
+        }
+      };
+
+      const razorpayInstance = new window.Razorpay(options);
+      razorpayInstance.on('payment.failed', (failResp) => {
+        setIsPaymentActive(false);
+        showToast(failResp?.error?.description || 'Payment failed. Please retry or contact support.');
+        setConfirmedOrder({ ...order, paymentStatus: 'pending' });
+      });
+      setIsPaymentActive(true);
+      razorpayInstance.open();
     } finally {
       setIsSubmitting(false);
     }
@@ -102,9 +245,13 @@ export default function CheckoutPage() {
           </div>
 
           <span className="confirmation-kicker">AAZHI ORDER</span>
-          <h1 className="confirmation-title">Order Received</h1>
+          <h1 className="confirmation-title">
+            {confirmedOrder.paymentStatus === 'paid' ? 'Order Confirmed & Paid' : 'Order Received'}
+          </h1>
           <p className="confirmation-subtitle">
-            Thank you, {confirmedOrder.address.name}. Your order has been recorded with payment status pending until our payment gateway is enabled.
+            {confirmedOrder.paymentStatus === 'paid'
+              ? `Thank you, ${confirmedOrder.address.name}. Your payment has been verified and your order is confirmed.`
+              : `Thank you, ${confirmedOrder.address.name}. Your order has been recorded with payment status pending.`}
           </p>
 
           <div className="order-receipt-summary-box">
@@ -114,8 +261,12 @@ export default function CheckoutPage() {
                 <span className="receipt-val">#{confirmedOrder.orderId}</span>
               </div>
               <div>
-                <span className="receipt-label">Date</span>
-                <span className="receipt-val">{confirmedOrder.date}</span>
+                <span className="receipt-label">Payment Status</span>
+                <span className="receipt-val">
+                  {confirmedOrder.paymentStatus === 'paid'
+                    ? `Paid${confirmedOrder.paymentId ? ` (${confirmedOrder.paymentId})` : ''}`
+                    : 'Pending'}
+                </span>
               </div>
               <div>
                 <span className="receipt-label">Payment Method</span>
