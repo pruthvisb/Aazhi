@@ -8821,6 +8821,18 @@
   color: #556660;
 }
 
+/* Crisp contrast for secondary button on white Order Confirmation card */
+.confirmation-actions-row .btn-lux-secondary {
+  background: #FFFFFF;
+  color: #052E23;
+  border: 1.5px solid #052E23;
+}
+
+.confirmation-actions-row .btn-lux-secondary:hover {
+  background: #F4F6F3;
+  color: #031D16;
+}
+
 .checkout-qty-stepper button {
   display: inline-flex;
   align-items: center;
