@@ -8833,6 +8833,105 @@
   color: #031D16;
 }
 
+/* Admin Shipping Address & Payment Status Badges */
+.admin-address-cell {
+  max-width: 240px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #1F2F29;
+}
+
+.admin-pay-badge {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-pay-badge.paid {
+  background: #E6F6EE;
+  color: #0B5D3B;
+}
+
+.admin-pay-badge.pending {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.admin-shipping-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: #F4F6F3;
+  border: 1px solid rgba(5, 46, 35, 0.16);
+  border-left: 3px solid #C8A870;
+  border-radius: 6px;
+}
+
+.admin-shipping-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.admin-shipping-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #052E23;
+}
+
+.admin-shipping-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-shipping-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(5, 46, 35, 0.24);
+  background: #FFFFFF;
+  color: #052E23;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.admin-shipping-actions button:hover {
+  background: #052E23;
+  color: #F4F6F3;
+}
+
+.admin-shipping-body p {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #14211D;
+  margin: 2px 0;
+}
+
+.admin-contact-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.admin-contact-line a {
+  color: #0B4A38;
+  text-decoration: underline;
+}
+
 .checkout-qty-stepper button {
   display: inline-flex;
   align-items: center;

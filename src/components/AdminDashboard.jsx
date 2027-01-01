@@ -22,8 +22,34 @@ import {
   X,
   AlertTriangle,
   CheckCircle2,
-  ArrowLeft
+  ArrowLeft,
+  MapPin,
+  Phone,
+  Mail,
+  Copy,
+  Printer
 } from 'lucide-react';
+
+function escapeHtml(val) {
+  return String(val || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatShippingAddressText(ord) {
+  const addr = ord.address || {};
+  const lines = [
+    addr.name || ord.customer || '',
+    addr.addressLine || '',
+    [addr.city, addr.state].filter(Boolean).join(', ') + (addr.pincode ? ` - ${addr.pincode}` : ''),
+    (addr.phone || ord.phone) ? `Phone: ${addr.phone || ord.phone}` : '',
+    ord.email ? `Email: ${ord.email}` : ''
+  ].filter((l) => l && l.trim() !== '');
+  return lines.join('\n');
+}
 import { useStore } from '../context/StoreContext';
 
 const ORDER_STATUSES = ['Placed', 'Processing', 'Out for Delivery', 'Delivered', 'Cancelled'];
@@ -170,7 +196,10 @@ export default function AdminDashboard() {
         return (
           (o.orderId || '').toLowerCase().includes(q) ||
           (o.customer || o.address?.name || '').toLowerCase().includes(q) ||
-          (o.email || '').toLowerCase().includes(q)
+          (o.email || '').toLowerCase().includes(q) ||
+          (o.phone || o.address?.phone || '').toLowerCase().includes(q) ||
+          (o.address?.pincode || '').toLowerCase().includes(q) ||
+          (o.address?.city || '').toLowerCase().includes(q)
         );
       }
       return true;
@@ -373,22 +402,97 @@ export default function AdminDashboard() {
     adminUpdateProduct(p.id, { stockQuantity: qty, inStock: qty > 0 });
   };
 
-  // Export Orders CSV
+  // Copy / Print Shipping Label helpers
+  const handleCopyAddress = (ord) => {
+    const text = formatShippingAddressText(ord);
+    if (!text) {
+      showToast('No shipping address found on this order.');
+      return;
+    }
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => showToast('Shipping address copied! Ready to paste.'))
+        .catch(() => showToast('Could not copy automatically — select text to copy.'));
+    } else {
+      showToast('Clipboard unavailable — please select the address text.');
+    }
+  };
+
+  const handlePrintLabel = (ord) => {
+    const addr = ord.address || {};
+    const name = escapeHtml(addr.name || ord.customer || 'Customer');
+    const line = escapeHtml(addr.addressLine || '');
+    const cityStatePin = escapeHtml(
+      [addr.city, addr.state].filter(Boolean).join(', ') + (addr.pincode ? ` - ${addr.pincode}` : '')
+    );
+    const phone = escapeHtml(addr.phone || ord.phone || '');
+    const itemsHtml = (ord.items || [])
+      .map((item) => `<li>${escapeHtml(item.product?.name || 'Item')} &times; ${Number(item.quantity) || 1}</li>`)
+      .join('');
+
+    const win = window.open('', '_blank', 'width=520,height=640');
+    if (!win) {
+      showToast('Allow popups to print the shipping label.');
+      return;
+    }
+    win.document.write(`<!doctype html><html><head><title>Label #${escapeHtml(ord.orderId)}</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 24px; color: #111; }
+        .label { border: 2px solid #052E23; padding: 20px; max-width: 420px; }
+        .head { display: flex; justify-content: space-between; border-bottom: 1px solid #ccc; padding-bottom: 10px; margin-bottom: 14px; }
+        .brand { font-weight: 700; letter-spacing: 0.2em; font-size: 18px; color: #052E23; }
+        .section { margin-bottom: 14px; }
+        .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #555; margin-bottom: 4px; }
+        .addr { font-size: 15px; line-height: 1.5; }
+        ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+      </style></head><body>
+      <div class="label">
+        <div class="head"><span class="brand">AAZHI</span><strong>#${escapeHtml(ord.orderId)}</strong></div>
+        <div class="section">
+          <div class="k">To (Deliver To)</div>
+          <div class="addr"><strong>${name}</strong><br>${line}<br>${cityStatePin}<br>Phone: <strong>${phone}</strong></div>
+        </div>
+        <div class="section">
+          <div class="k">From (Return Address)</div>
+          <div class="addr"><strong>Aazhi (aazhi.in)</strong><br>Coimbatore, Tamil Nadu - 641654<br>Phone: +91 75609 19639</div>
+        </div>
+        <div class="section">
+          <div class="k">Contents (${escapeHtml(ord.paymentStatus === 'paid' ? 'PREPAID' : 'PAYMENT PENDING')})</div>
+          <ul>${itemsHtml}</ul>
+        </div>
+      </div>
+      <script>window.onload = function(){ window.print(); };</script>
+      </body></html>`);
+    win.document.close();
+  };
+
+  // Export Orders CSV (includes complete delivery address & phone for India Post / courier)
   const handleExportOrdersCSV = () => {
     if (orders.length === 0) {
       showToast('No orders available to export.');
       return;
     }
-    const header = ['Order ID', 'Date', 'Customer', 'Email', 'Status', 'Payment', 'Total (INR)', 'Tracking'];
+    const qCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = [
+      'Order ID', 'Date', 'Customer', 'Phone', 'Email',
+      'Address Line', 'City', 'State', 'PIN Code',
+      'Payment Status', 'Payment Method', 'Total (INR)', 'Order Status', 'Tracking'
+    ];
     const rows = orders.map((o) => [
-      o.orderId,
-      o.date,
-      `"${(o.customer || o.address?.name || '').replace(/"/g, '""')}"`,
-      o.email || '',
-      o.status,
-      o.paymentMethod || '',
+      qCsv(o.orderId),
+      qCsv(o.date),
+      qCsv(o.customer || o.address?.name || ''),
+      qCsv(o.phone || o.address?.phone || ''),
+      qCsv(o.email || ''),
+      qCsv(o.address?.addressLine || ''),
+      qCsv(o.address?.city || ''),
+      qCsv(o.address?.state || ''),
+      qCsv(o.address?.pincode || ''),
+      qCsv(o.paymentStatus || 'pending'),
+      qCsv(o.paymentMethod || ''),
       o.total,
-      o.trackingNumber || ''
+      qCsv(o.status),
+      qCsv(o.trackingNumber || '')
     ]);
     const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -704,7 +808,7 @@ export default function AdminDashboard() {
                 <Search size={15} />
                 <input
                   type="text"
-                  placeholder="Search order ID, customer, or email..."
+                  placeholder="Search order ID, name, phone, city, or PIN..."
                   value={orderSearch}
                   onChange={(e) => setOrderSearch(e.target.value)}
                 />
@@ -729,22 +833,49 @@ export default function AdminDashboard() {
                   <tr>
                     <th>Order ID</th>
                     <th>Customer</th>
-                    <th>Date</th>
-                    <th>Total</th>
+                    <th>Delivery Address</th>
+                    <th>Total / Payment</th>
                     <th>Status</th>
                     <th>Details</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredOrders.map((ord) => (
+                  {filteredOrders.map((ord) => {
+                    const addr = ord.address || {};
+                    const phone = ord.phone || addr.phone || '';
+                    const isPaid = ord.paymentStatus === 'paid';
+                    return (
                     <tr key={ord.orderId}>
-                      <td><code>{ord.orderId}</code></td>
                       <td>
-                        <strong>{ord.customer || ord.address?.name || 'Customer'}</strong>
+                        <code>{ord.orderId}</code>
+                        <div className="admin-sub-text">{ord.date}</div>
+                      </td>
+                      <td>
+                        <strong>{ord.customer || addr.name || 'Customer'}</strong>
+                        {phone && <div className="admin-sub-text"><a href={`tel:${phone}`}>{phone}</a></div>}
                         <div className="admin-sub-text">{ord.email || ''}</div>
                       </td>
-                      <td>{ord.date}</td>
-                      <td><strong>₹{Number(ord.total).toLocaleString('en-IN')}</strong></td>
+                      <td className="admin-address-cell">
+                        {addr.addressLine || addr.city || addr.pincode ? (
+                          <>
+                            <div>{addr.addressLine}</div>
+                            <div className="admin-sub-text">
+                              {[addr.city, addr.state].filter(Boolean).join(', ')}
+                              {addr.pincode ? ` - ${addr.pincode}` : ''}
+                            </div>
+                          </>
+                        ) : (
+                          <span className="admin-sub-text">No address saved</span>
+                        )}
+                      </td>
+                      <td>
+                        <strong>₹{Number(ord.total).toLocaleString('en-IN')}</strong>
+                        <div>
+                          <span className={`admin-pay-badge ${isPaid ? 'paid' : 'pending'}`}>
+                            {isPaid ? 'Paid' : 'Pending'}
+                          </span>
+                        </div>
+                      </td>
                       <td>
                         <select
                           className="admin-select"
@@ -761,13 +892,14 @@ export default function AdminDashboard() {
                             setSelectedOrder(ord);
                             setTrackingDraft(ord.trackingNumber || '');
                           }}
-                          title="Inspect order"
+                          title="Inspect order & shipping address"
                         >
                           <Eye size={15} />
                         </button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             )}
@@ -1079,10 +1211,58 @@ export default function AdminDashboard() {
               <button onClick={() => setSelectedOrder(null)}><X size={20} /></button>
             </div>
             <p className="admin-muted">
-              {selectedOrder.date} &bull; {selectedOrder.paymentMethod} &bull; Total ₹{Number(selectedOrder.total).toLocaleString('en-IN')}
+              {selectedOrder.date} &bull; {selectedOrder.paymentMethod} &bull; Total ₹{Number(selectedOrder.total).toLocaleString('en-IN')}{' '}
+              <span className={`admin-pay-badge ${selectedOrder.paymentStatus === 'paid' ? 'paid' : 'pending'}`}>
+                {selectedOrder.paymentStatus === 'paid' ? 'Paid' : 'Pending'}
+              </span>
             </p>
+            {selectedOrder.paymentId && (
+              <p className="admin-sub-text" style={{ marginTop: 4 }}>
+                Payment ID: <code>{selectedOrder.paymentId}</code>
+              </p>
+            )}
+
+            {/* Complete Customer Delivery Address Box */}
+            <div className="admin-shipping-box">
+              <div className="admin-shipping-head">
+                <strong><MapPin size={14} /> Delivery Address</strong>
+                <div className="admin-shipping-actions">
+                  <button type="button" onClick={() => handleCopyAddress(selectedOrder)}>
+                    <Copy size={13} /> Copy
+                  </button>
+                  <button type="button" onClick={() => handlePrintLabel(selectedOrder)}>
+                    <Printer size={13} /> Print Label
+                  </button>
+                </div>
+              </div>
+              <div className="admin-shipping-body">
+                <p><strong>{selectedOrder.address?.name || selectedOrder.customer || 'Customer'}</strong></p>
+                {selectedOrder.address?.addressLine && <p>{selectedOrder.address.addressLine}</p>}
+                {(selectedOrder.address?.city || selectedOrder.address?.state || selectedOrder.address?.pincode) && (
+                  <p>
+                    {[selectedOrder.address?.city, selectedOrder.address?.state].filter(Boolean).join(', ')}
+                    {selectedOrder.address?.pincode ? ` — PIN: ${selectedOrder.address.pincode}` : ''}
+                  </p>
+                )}
+                {(selectedOrder.phone || selectedOrder.address?.phone) && (
+                  <p className="admin-contact-line">
+                    <Phone size={13} />{' '}
+                    <a href={`tel:${selectedOrder.phone || selectedOrder.address?.phone}`}>
+                      {selectedOrder.phone || selectedOrder.address?.phone}
+                    </a>
+                  </p>
+                )}
+                {selectedOrder.email && (
+                  <p className="admin-contact-line">
+                    <Mail size={13} />{' '}
+                    <a href={`mailto:${selectedOrder.email}`}>{selectedOrder.email}</a>
+                  </p>
+                )}
+              </div>
+            </div>
+
             <div className="form-field-group" style={{ marginTop: 12 }}>
-              <label>Tracking / AWB Number</label>
+              <label>Tracking / India Post Speed Post ID</label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
                   value={trackingDraft}

@@ -353,6 +353,7 @@ export function StoreProvider({ children }) {
             }),
             status: row.order_status || 'Placed',
             paymentStatus: row.payment_status || 'pending',
+            paymentId: row.razorpay_payment_id || '',
             trackingNumber: row.tracking_number || 'Pending Dispatch',
             subtotal: Number(row.subtotal) || 0,
             discount: Number(row.discount) || 0,
