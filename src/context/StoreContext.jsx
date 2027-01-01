@@ -199,7 +199,7 @@ export function StoreProvider({ children }) {
   });
 
   // Authorized Admin check (email + optional app_metadata.role === 'admin')
-  const configuredAdminEmail = (import.meta.env.VITE_ADMIN_EMAIL || 'aazhi.in.contact@gmail.com').trim().toLowerCase();
+  const configuredAdminEmail = (import.meta.env.VITE_ADMIN_EMAIL || 'rpriya30112007@gmail.com').trim().toLowerCase();
   const isAdmin = Boolean(
     user && (
       user.role === 'admin' ||

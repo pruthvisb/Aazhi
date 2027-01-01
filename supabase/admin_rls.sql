@@ -1,5 +1,5 @@
 -- AAZHI — Admin Role-Based Security Policies (Run AFTER schema.sql in Supabase SQL Editor)
--- Replace 'aazhi.in.contact@gmail.com' with your exact authorized admin email if different.
+-- Replace 'rpriya30112007@gmail.com' with your exact authorized admin email if different.
 
 create or replace function public.is_aazhi_admin()
 returns boolean
@@ -7,7 +7,7 @@ language sql
 stable
 as $$
   select (
-    lower(coalesce(auth.jwt() ->> 'email', '')) = 'aazhi.in.contact@gmail.com'
+    lower(coalesce(auth.jwt() ->> 'email', '')) = 'rpriya30112007@gmail.com'
     or coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'
   );
 $$;
