@@ -10404,4 +10404,68 @@ a.contact-detail-card:hover {
     max-width: 380px;
     margin: 0 auto;
   }
+
+  /* Crisp Stacked Stock Badge Row inside 2-Column Phone Product Cards */
+  .card-metal-rating-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+
+  .card-metal-purity {
+    line-height: 1.25;
+  }
+
+  /* Touch-friendly, single-line Admin stock pills & qty stepper on phone */
+  .stock-toggle-btn,
+  .inv-pill {
+    white-space: nowrap;
+    padding: 5px 11px;
+    font-size: 0.7rem;
+  }
+
+  .admin-qty-stepper button {
+    width: 34px;
+    height: 36px;
+  }
+
+  .admin-qty-stepper input {
+    height: 36px;
+    width: 50px;
+  }
+}
+
+/* Refined Product Card Stock Pill (all viewports) */
+.card-stock-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.card-stock-pill.in {
+  background: #E8F5EE;
+  color: #0B5D3B;
+}
+
+.card-stock-pill.low {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.card-stock-pill.out {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.card-metal-rating-row {
+  gap: 8px;
+  flex-wrap: wrap;
 }

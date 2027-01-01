@@ -88,8 +88,16 @@ export default function ProductCard({ product }) {
               <span className="review-num">({product.reviewCount})</span>
             </div>
           ) : (
-            <span className="review-num">
-              {isOutOfStock ? 'Out of Stock' : stockQty !== null && stockQty <= 5 ? `Only ${stockQty} left` : 'In Stock'}
+            <span
+              className={`card-stock-pill ${
+                isOutOfStock ? 'out' : stockQty !== null && stockQty <= 5 ? 'low' : 'in'
+              }`}
+            >
+              {isOutOfStock
+                ? 'Out of Stock'
+                : stockQty !== null && stockQty <= 5
+                ? `Only ${stockQty} left`
+                : 'In Stock'}
             </span>
           )}
         </div>
